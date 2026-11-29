@@ -57,8 +57,18 @@ cheque:
   # Pourcentage retiré de la valeur du chèque
   taxe: 5
   format: '###,##0.00'
-  son-creation: item.book.page_turn
+  # Son joué à la création du chèque (clé du son, vide ou none = pas de son)
+  son-creation: entity.experience_orb.pickup
+  # Volume du son de création
+  son-creation-volume: 0.35
+  # Hauteur du son de création
+  son-creation-hauteur: 1.2
+  # Son joué à l'encaissement du chèque
   son-encaissement: entity.experience_orb.pickup
+  # Volume du son d'encaissement
+  son-encaissement-volume: 0.35
+  # Hauteur du son d'encaissement
+  son-encaissement-hauteur: 1.2
 
 bouteille:
   materiau: EXPERIENCE_BOTTLE
@@ -82,8 +92,18 @@ bouteille:
   format: '###,##0'
   # true : l'EXP est ajoutée directement au clic droit ; false : la bouteille est lancée
   ramassage-auto: true
-  son-creation: item.bottle.fill
+  # Son joué à la création de la bouteille (clé du son, vide ou none = pas de son)
+  son-creation: entity.experience_orb.pickup
+  # Volume du son de création
+  son-creation-volume: 0.35
+  # Hauteur du son de création
+  son-creation-hauteur: 1.2
+  # Son joué à l'utilisation de la bouteille
   son-encaissement: entity.experience_orb.pickup
+  # Volume du son d'utilisation
+  son-encaissement-volume: 0.35
+  # Hauteur du son d'utilisation
+  son-encaissement-hauteur: 1.2
 
 # Lignes écrites dans SHLogs (plugins/SHLogs/SHWithdraw/).
 # fichier : nom du fichier de log. Les autres clés sont les lignes écrites.

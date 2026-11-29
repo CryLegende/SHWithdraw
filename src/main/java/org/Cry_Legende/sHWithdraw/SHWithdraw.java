@@ -249,7 +249,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         log(type, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
             "%amount%", type.format(amount - tax), "%total%", type.format(total), "%tax%", type.format(tax * count));
         msg(player, type.id + ".creation", "%taken-amount%", type.format(total), "%balance%", type.format(balance(type, player)));
-        sound(player, type.soundCreate);
+        sound(player, type.soundCreate, type.soundCreateVolume, type.soundCreatePitch);
         return true;
     }
 
@@ -426,7 +426,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             log(type, "encaissement", "%player%", player.getName(), "%amount%", type.format(value));
         }
         msg(player, type.id + ".encaissement", "%received-amount%", type.format(value), "%balance%", type.format(balance(type, player)));
-        sound(player, type.soundRedeem);
+        sound(player, type.soundRedeem, type.soundRedeemVolume, type.soundRedeemPitch);
     }
 
     /**
@@ -494,9 +494,9 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
     }
 
-    private void sound(Player player, String sound) {
-        if (sound != null && !sound.isEmpty()) {
-            player.playSound(player.getLocation(), sound, 1f, 1f);
+    private void sound(Player player, String sound, float volume, float pitch) {
+        if (sound != null && !sound.isBlank() && !sound.trim().equalsIgnoreCase("none")) {
+            player.playSound(player.getLocation(), sound.trim(), volume, pitch);
         }
     }
 

@@ -34,7 +34,11 @@ final class NoteType {
     int maxPerCommand;
     double taxPercent;
     String soundCreate;
+    float soundCreateVolume;
+    float soundCreatePitch;
     String soundRedeem;
+    float soundRedeemVolume;
+    float soundRedeemPitch;
     boolean autoCollect;
     private DecimalFormat format;
 
@@ -57,7 +61,11 @@ final class NoteType {
         maxPerCommand = Math.max(1, s.getInt("max-par-commande", 64));
         taxPercent = Math.max(0, Math.min(100, s.getDouble("taxe", 0)));
         soundCreate = s.getString("son-creation", "");
+        soundCreateVolume = (float) s.getDouble("son-creation-volume", 1.0);
+        soundCreatePitch = (float) s.getDouble("son-creation-hauteur", 1.0);
         soundRedeem = s.getString("son-encaissement", "");
+        soundRedeemVolume = (float) s.getDouble("son-encaissement-volume", 1.0);
+        soundRedeemPitch = (float) s.getDouble("son-encaissement-hauteur", 1.0);
         autoCollect = s.getBoolean("ramassage-auto", true);
         format = new DecimalFormat(s.getString("format", "###,##0.00"), DecimalFormatSymbols.getInstance(Locale.ENGLISH));
         format.setRoundingMode(RoundingMode.DOWN);
