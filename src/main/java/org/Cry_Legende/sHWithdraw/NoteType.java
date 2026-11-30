@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Un type d'objet encaissable (chèque ou bouteille d'EXP), au format de BeastWithdraw.
+ * Un type d'objet encaissable (chèque ou bouteille d'EXP). Ses clés NBT sont fixes : les objets déjà en jeu restent encaissables.
  */
 final class NoteType {
 
@@ -92,7 +92,7 @@ final class NoteType {
             meta.setEnchantmentGlintOverride(true);
         }
         item.setItemMeta(meta);
-        // Mêmes clés que BeastWithdraw : les deux plugins lisent les objets de l'autre
+        // Clés NBT fixes : elles identifient l'objet et sa valeur
         NBT.modify(item, nbt -> {
             nbt.setDouble(nbtKey, value);
             nbt.setBoolean("bCraft", true);

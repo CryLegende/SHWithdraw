@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHWithdraw.SHWithdraw
 api-version: '1.21'
 author: Cry_Legende
-description: Chèques de SHCoins et bouteilles d'EXP (remplace BeastWithdraw, compatible avec ses objets)
+description: Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit.
 depend: [Vault, NBTAPI]
 softdepend: [Essentials, SHLogs]
 
