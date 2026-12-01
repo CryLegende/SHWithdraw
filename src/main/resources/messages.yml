@@ -14,7 +14,8 @@ usage-givecashnote: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shwithdraw givecash
 usage-givecashnoteall: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shwithdraw givecashnoteall <montant> [nombre] [signataire]'
 usage-givexpbottle: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shwithdraw givexpbottle <joueur> <xp> [nombre] [enchanteur]'
 usage-givexpbottleall: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shwithdraw givexpbottleall <xp> [nombre] [enchanteur]'
-# /shwithdraw info : objet tenu en main. %type% : chèque ou bouteille d'EXP, %amount% : valeur stockée, %unit% : SHCoins ou EXP, %count% : quantité dans la pile
+# /shwithdraw info : objet tenu en main. %type% : info-type du chèque ou de la bouteille, %amount% : valeur stockée,
+# %unit% : info-unite du chèque ou de la bouteille, %count% : quantité dans la pile
 info: '&7&l« &e&lSH &8&l» &7Objet en main : &e%type% &7de &e%amount% %unit% &7(valeur encaissable, x%count%)'
 info-none: '&7&l« &c&lSH &8&l» &7Tenez un &cchèque &7ou une &cbouteille d''EXP &7en main.'
 # Fichier YAML illisible : l'ancienne configuration reste en place. %file% : fichier, %line% : ligne, %error% : problème relevé.
@@ -31,6 +32,9 @@ cheque:
   donne-a-tous: '&7&l« &d&lSH &8&l» &dTous les joueurs ont reçu un chèque de &5%received-amount% SHCoins &d!'
   taxe: '&7&l« &e&lSH &8&l» &7Vous avez payé &e%tax% SHC &7de taxes pour cette transaction'
   echec: '&7&l« &c&lSH &8&l» &7Transaction échouée, veuillez essayer avec un autre montant!'
+  # %type% et %unit% du message info pour un chèque
+  info-type: 'chèque'
+  info-unite: 'SHCoins'
 bouteille:
   aide: "&7&l« &a&lSH &8&l» &fVous avez &a%balance% EXP\n&7&l« &6&lSH &8&l» &7Utilisez &6/xpbottle <xp>/<all>/<xp>L <nombre>"
   pas-assez: '&7&l« &c&lSH &8&l» &7Vous n''avez pas assez d''EXP ! (&c%balance%&7/&c%taken-amount%&7)'
@@ -43,5 +47,8 @@ bouteille:
   donne-a-tous: '&7&l« &d&lSH &8&l» &dTous les joueurs ont reçu une bouteille de &5%received-amount% EXP &d!'
   taxe: '&7&l« &e&lSH &8&l» &7Vous avez payé &e%tax% EXP &7de taxes pour cette transaction'
   echec: '&7&l« &c&lSH &8&l» &7Transaction échouée, veuillez réessayer.'
+  # %type% et %unit% du message info pour une bouteille
+  info-type: 'bouteille d''EXP'
+  info-unite: 'EXP'
 # Texte de %note-amount% dans les messages de don quand plusieurs objets sont donnés.
 quantite: '&7(x%count%)'

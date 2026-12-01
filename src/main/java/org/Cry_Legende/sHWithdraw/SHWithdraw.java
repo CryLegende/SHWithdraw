@@ -9,6 +9,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.ThrownExpBottle;
@@ -67,6 +68,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     private final Set<UUID> redeemDelay = new HashSet<>();
     private Economy economy;
     private volatile YamlConfiguration messages;
+    private volatile YamlConfiguration config = new YamlConfiguration();
     private boolean dropOnFloor;
     private boolean wholeAmounts;
     private boolean blockCrafts;
@@ -74,7 +76,6 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         loadSettings();
         RegisteredServiceProvider<Economy> provider = getServer().getServicesManager().getRegistration(Economy.class);
         if (provider == null) {
@@ -91,41 +92,39 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     }
 
     private void loadSettings() {
-        reloadConfig();
-        File file = new File(getDataFolder(), "messages.yml");
-        if (!file.exists()) {
-            saveResource("messages.yml", false);
-        }
-        YamlConfiguration loaded;
-        try {
-            loaded = ReloadException.read(file);
-        } catch (ReloadException e) {
-            getLogger().warning("messages.yml illisible, textes du jar utilisés : " + e.getMessage());
-            loaded = new YamlConfiguration();
-        }
-        applyMessages(loaded);
+        config = load("config.yml");
+        messages = load("messages.yml");
         applyConfig();
     }
 
-    /** Une clé absente de messages.yml reprend le texte du jar. */
-    private void applyMessages(YamlConfiguration loaded) {
-        try (InputStream in = getResource("messages.yml")) {
-            if (in != null) {
-                loaded.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+    /**
+     * Fichier du dossier du plugin, complété par les options nouvelles du jar ; une clé absente reprend la valeur du
+     * jar. Illisible au démarrage : les valeurs du jar s'appliquent et l'erreur est écrite dans la console.
+     */
+    private YamlConfiguration load(String name) {
+        try {
+            return FichierConfig.charger(this, name);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning(name + " illisible, valeurs du jar utilisées : " + e.getMessage());
+            YamlConfiguration empty = new YamlConfiguration();
+            try (InputStream in = getResource(name)) {
+                if (in != null) {
+                    empty.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                }
+            } catch (IOException jar) {
+                getLogger().warning(name + " du jar illisible : " + jar.getMessage());
             }
-        } catch (IOException e) {
-            getLogger().warning("messages.yml du jar illisible : " + e.getMessage());
+            return empty;
         }
-        messages = loaded;
     }
 
     private void applyConfig() {
-        dropOnFloor = getConfig().getBoolean("deposer-au-sol", true);
-        wholeAmounts = getConfig().getBoolean("montants-entiers", true);
-        blockCrafts = getConfig().getBoolean("bloquer-crafts", true);
-        blockVillagers = getConfig().getBoolean("bloquer-villageois", true);
-        cash.load(getConfig().getConfigurationSection("cheque"));
-        xp.load(getConfig().getConfigurationSection("bouteille"));
+        dropOnFloor = config.getBoolean("deposer-au-sol", true);
+        wholeAmounts = config.getBoolean("montants-entiers", true);
+        blockCrafts = config.getBoolean("bloquer-crafts", true);
+        blockVillagers = config.getBoolean("bloquer-villageois", true);
+        cash.load(config.getConfigurationSection("cheque"));
+        xp.load(config.getConfigurationSection("bouteille"));
     }
 
     /**
@@ -133,19 +132,31 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
      * problème) est donnée à l'expéditeur et à la console.
      */
     private void reloadFiles(CommandSender sender) {
+        YamlConfiguration loadedConfig;
         YamlConfiguration loadedMessages;
         try {
             ReloadException.read(new File(getDataFolder(), "config.yml"));
-            loadedMessages = ReloadException.read(new File(getDataFolder(), "messages.yml"));
+            ReloadException.read(new File(getDataFolder(), "messages.yml"));
+            loadedConfig = completed("config.yml");
+            loadedMessages = completed("messages.yml");
         } catch (ReloadException e) {
             getLogger().warning("Rechargement refusé, ancienne configuration conservée : " + e.getMessage());
             msg(sender, "reload-failed", "%file%", e.file(), "%line%", e.line(), "%error%", e.problem());
             return;
         }
-        reloadConfig();
-        applyMessages(loadedMessages);
+        config = loadedConfig;
+        messages = loadedMessages;
         applyConfig();
         msg(sender, "recharge");
+    }
+
+    /** Fichier relu et complété par les options nouvelles du jar, pour /shwithdraw reload. */
+    private YamlConfiguration completed(String name) throws ReloadException {
+        try {
+            return FichierConfig.charger(this, name);
+        } catch (IOException | InvalidConfigurationException e) {
+            throw new ReloadException(name, 0, String.valueOf(e.getMessage()));
+        }
     }
 
     // ------------------------------------------------------------------ retrait (/cheque, /xpbottle)
@@ -322,8 +333,8 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             msg(player, "info-none");
             return;
         }
-        msg(player, "info", "%type%", type == cash ? "chèque" : "bouteille d'EXP",
-            "%amount%", type.format(type.read(item)), "%unit%", type == cash ? "SHCoins" : "EXP",
+        msg(player, "info", "%type%", text(type.id + ".info-type"),
+            "%amount%", type.format(type.read(item)), "%unit%", text(type.id + ".info-unite"),
             "%count%", String.valueOf(item.getAmount()));
     }
 
@@ -363,7 +374,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             return;
         }
         String signer = args.length > first + 2 ? args[first + 2] : null;
-        String noteAmount = count > 1 ? messages.getString("quantite", "&7(x%count%)").replace("%count%", String.valueOf(count)) : "";
+        String noteAmount = count > 1 ? text("quantite").replace("%count%", String.valueOf(count)) : "";
         for (Player target : targets) {
             give(target, type.create(amount, count, signer));
             log(type, "don", "%sender%", sender.getName(), "%player%", target.getName(),
@@ -500,8 +511,14 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
     }
 
+    /** Texte de messages.yml, sinon celui du jar, sinon vide. */
+    private String text(String key) {
+        String text = messages.getString(key);
+        return text == null ? "" : text;
+    }
+
     private void msg(CommandSender sender, String key, String... replacements) {
-        String message = messages.getString(key, "");
+        String message = text(key);
         if (message.isEmpty()) {
             return;
         }
@@ -516,11 +533,11 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     /** Écrit dans SHLogs la ligne logs.&lt;objet&gt;.&lt;clé&gt; dont les variables sont remplacées. */
     private void log(NoteType type, String key, String... replacements) {
         String path = "logs." + type.id + ".";
-        String line = getConfig().getString(path + key, LOG_DEFAULTS.get(type.id + "." + key));
+        String line = config.getString(path + key, LOG_DEFAULTS.get(type.id + "." + key));
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             line = line.replace(replacements[i], replacements[i + 1]);
         }
-        ActionLog.write(this, getConfig().getString(path + "fichier", LOG_DEFAULTS.get(type.id + ".fichier")), line);
+        ActionLog.write(this, config.getString(path + "fichier", LOG_DEFAULTS.get(type.id + ".fichier")), line);
     }
 
     private static Integer parseInt(String raw) {
