@@ -62,11 +62,12 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         "bouteille.encaissement", "%player% -> utilise une bouteille d'EXP de %amount% EXP",
         "bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%");
 
-    private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque");
-    private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle");
+    private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque", "Fait par:");
+    private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle", "Enchanteur:");
     // Le clic droit arrive parfois deux fois (main + seconde main) : un encaissement par clic
     private final Set<UUID> redeemDelay = new HashSet<>();
     private Economy economy;
+    private ConversionObjets conversion;
     private volatile YamlConfiguration messages;
     private volatile YamlConfiguration config = new YamlConfiguration();
     private boolean dropOnFloor;
@@ -88,6 +89,15 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         for (String name : List.of("cheque", "xpbottle", "shwithdraw")) {
             getCommand(name).setExecutor(this);
             getCommand(name).setTabCompleter(this);
+        }
+        // Chèques et bouteilles d'un format plus ancien : remplacés par l'objet actuel, ils s'empilent avec les nouveaux
+        conversion = new ConversionObjets(this, List.of(cash.material, xp.material), (objet, porteur) -> convertir(objet));
+    }
+
+    @Override
+    public void onDisable() {
+        if (conversion != null) {
+            conversion.arreter();
         }
     }
 
@@ -484,6 +494,44 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             }
         }
         return false;
+    }
+
+    /**
+     * Objet actuel d'un chèque ou d'une bouteille d'un autre format : même valeur (celle de la clé NBT, la seule qui
+     * compte à l'encaissement) et même signataire s'il en a un. null pour tout le reste, objet déjà à jour compris.
+     */
+    private ItemStack convertir(ItemStack item) {
+        NoteType type = typeOf(item);
+        if (type == null) {
+            return null;
+        }
+        double value = type.read(item);
+        ItemStack result = refait(type, value, item);
+        // La valeur ne change jamais, et l'objet refait ne doit plus changer : sinon il serait refait à chaque passage
+        if (result == null || Double.compare(type.read(result), value) != 0 || refait(type, value, result) != null) {
+            return null;
+        }
+        return result;
+    }
+
+    /** Objet que le plugin fabrique aujourd'hui pour cette valeur et ce signataire ; null si l'objet donné est déjà celui-là. */
+    private static ItemStack refait(NoteType type, double value, ItemStack item) {
+        List<String> signers = new ArrayList<>(type.signataires(item));
+        if (signers.isEmpty()) {
+            // Sans signataire reconnu, l'objet est refait sans signataire : on n'en invente jamais un
+            signers.add(null);
+        }
+        ItemStack first = null;
+        for (String signer : signers) {
+            ItemStack current = type.create(value, 1, signer);
+            if (current.isSimilar(item)) {
+                return null;
+            }
+            if (first == null) {
+                first = current;
+            }
+        }
+        return first;
     }
 
     private NoteType typeOf(ItemStack item) {

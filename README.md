@@ -18,6 +18,8 @@ Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit. `/cheque` 
 
 Les objets portent les clés NBT `bCashNote` et `bWithdrawXp` : les chèques et bouteilles déjà en circulation restent encaissables.
 
+Un chèque ou une bouteille d'un autre format (Solidité cachée, modèle d'objet, présentation différente) est remplacé par l'objet actuel, avec la même valeur stockée, le même signataire, la même quantité et la même case : à la connexion (inventaire et coffre de l'End), à l'ouverture d'un conteneur ou du coffre de l'End, au ramassage, à la fermeture d'un inventaire et lors d'un tour régulier des joueurs en ligne. La valeur n'est jamais recalculée : l'encaissement donne exactement ce qu'il donnait, et les deux formats ne restent pas côte à côte sans s'empiler.
+
 Les créations, encaissements et dons sont écrits dans SHLogs (`plugins/SHLogs/SHWithdraw/`) : le fichier `cheques` pour les chèques et `bouteilles-exp` pour les bouteilles.
 
 Utilisé sur : **Opale**.

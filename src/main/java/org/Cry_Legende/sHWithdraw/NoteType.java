@@ -1,6 +1,9 @@
 package org.Cry_Legende.sHWithdraw;
 
 import de.tr7zw.nbtapi.NBT;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -11,16 +14,25 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Un type d'objet encaissable (chèque ou bouteille d'EXP). Ses clés NBT sont fixes : les objets déjà en jeu restent encaissables.
  */
 final class NoteType {
 
+    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+
     final String id;
     final String permission;
+    // Début de la ligne de signataire des objets d'un ancien format ("Fait par:", "Enchanteur:")
+    private final String ancienLibelle;
 
     Material material;
     boolean glow;
@@ -41,10 +53,14 @@ final class NoteType {
     float soundRedeemPitch;
     boolean autoCollect;
     private DecimalFormat format;
+    // Lignes du lore-joueur qui portent le signataire, en texte avec couleurs puis en texte brut
+    private List<Pattern> signataireCouleurs = List.of();
+    private List<Pattern> signataireBrut = List.of();
 
-    NoteType(String id, String permission) {
+    NoteType(String id, String permission, String ancienLibelle) {
         this.id = id;
         this.permission = permission;
+        this.ancienLibelle = ancienLibelle;
     }
 
     void load(ConfigurationSection s) {
@@ -69,9 +85,21 @@ final class NoteType {
         autoCollect = s.getBoolean("ramassage-auto", true);
         format = new DecimalFormat(s.getString("format", "###,##0.00"), DecimalFormatSymbols.getInstance(Locale.ENGLISH));
         format.setRoundingMode(RoundingMode.DOWN);
+        List<Pattern> couleurs = new ArrayList<>();
+        List<Pattern> brut = new ArrayList<>();
+        for (String line : playerLore) {
+            if (line.contains("%player%")) {
+                String colore = color(line);
+                couleurs.add(motifSignataire(colore, true));
+                brut.add(motifSignataire(ChatColor.stripColor(colore), false));
+            }
+        }
+        signataireCouleurs = couleurs;
+        signataireBrut = brut;
     }
 
-    String format(double value) {
+    // DecimalFormat n'est pas fait pour deux fils à la fois : la conversion des objets peut tourner pendant une commande
+    synchronized String format(double value) {
         return format.format(value);
     }
 
@@ -108,6 +136,70 @@ final class NoteType {
             return -1;
         }
         return NBT.get(item, nbt -> nbt.hasTag(nbtKey) ? nbt.getDouble(nbtKey) : -1d);
+    }
+
+    /**
+     * Signataires possibles d'un objet de ce type d'après son lore, du plus fidèle au plus simple (avec les couleurs
+     * saisies, puis en texte brut) ; vide si l'objet n'est pas signé. Reconnaît la ligne du lore-joueur actuel et celle
+     * des objets d'un ancien format.
+     */
+    List<String> signataires(ItemStack item) {
+        Set<String> trouves = new LinkedHashSet<>();
+        ItemMeta meta = item.getItemMeta();
+        List<Component> lore = meta == null ? null : meta.lore();
+        if (lore == null) {
+            return List.of();
+        }
+        for (Component line : lore) {
+            String colore = LEGACY.serialize(line);
+            String brut = PLAIN.serialize(line);
+            for (Pattern motif : signataireCouleurs) {
+                ajouter(trouves, motif, colore);
+            }
+            for (Pattern motif : signataireBrut) {
+                ajouter(trouves, motif, brut);
+            }
+            if (brut.startsWith(ancienLibelle)) {
+                String nom = brut.substring(ancienLibelle.length()).trim();
+                if (!nom.isEmpty()) {
+                    trouves.add(nom);
+                }
+            }
+        }
+        return new ArrayList<>(trouves);
+    }
+
+    private static void ajouter(Set<String> trouves, Pattern motif, String ligne) {
+        Matcher m = motif.matcher(ligne);
+        if (m.matches() && !m.group(1).isBlank()) {
+            trouves.add(m.group(1));
+        }
+    }
+
+    /**
+     * Ligne de lore-joueur où %player% devient le signataire cherché et %amount% n'importe quel montant. Avec couleurs, la
+     * couleur placée juste avant %player% est facultative : un signataire qui a la sienne la remplace dans le texte lu.
+     */
+    private static Pattern motifSignataire(String modele, boolean couleurs) {
+        int i = modele.indexOf("%player%");
+        String avant = modele.substring(0, i);
+        String couleur = "";
+        if (couleurs) {
+            Matcher fin = Pattern.compile("(?:§[0-9a-fk-or])+$").matcher(avant);
+            if (fin.find()) {
+                couleur = fin.group();
+                avant = avant.substring(0, fin.start());
+            }
+        }
+        return Pattern.compile(morceau(avant) + "(?:" + Pattern.quote(couleur) + ")?(.+?)" + morceau(modele.substring(i + "%player%".length())), Pattern.DOTALL);
+    }
+
+    private static String morceau(String texte) {
+        List<String> parties = new ArrayList<>();
+        for (String partie : texte.split("%amount%", -1)) {
+            parties.add(Pattern.quote(partie));
+        }
+        return String.join(".*?", parties);
     }
 
     static String color(String text) {

@@ -2,6 +2,9 @@
 #
 # Transforme des SHCoins en chèques et de l'EXP en bouteilles, encaissables par clic droit.
 # Les objets utilisent les clés NBT bCashNote et bWithdrawXp : les chèques et bouteilles déjà en jeu restent encaissables.
+# Un chèque ou une bouteille d'un autre format (ou fabriqué avec d'anciens réglages) est remplacé par l'objet que donnent les
+# réglages ci-dessous, à valeur et signataire identiques : à la connexion, à l'ouverture d'un conteneur, au ramassage et
+# régulièrement. Changer le nom ou le lore met donc à jour les objets déjà en jeu.
 # Les messages sont dans messages.yml.
 #
 # Commandes :
