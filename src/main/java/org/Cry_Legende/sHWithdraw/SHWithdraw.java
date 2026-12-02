@@ -500,9 +500,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     }
 
     private void give(Player player, ItemStack item) {
-        for (ItemStack left : player.getInventory().addItem(item).values()) {
-            player.getWorld().dropItem(player.getLocation(), left);
-        }
+        Dons.donner(player, item);
     }
 
     private void sound(Player player, String sound, float volume, float pitch) {

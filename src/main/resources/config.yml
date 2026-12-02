@@ -28,7 +28,7 @@
 #   shwithdraw.admin.givecashnote, .givecashnoteall, .givexpbottle, .givexpbottleall, .info, .reload
 #                                     Une permission par sous-commande, pour en déléguer une partie au staff (op par défaut).
 
-# Objet posé au sol si l'inventaire est plein (sinon la création est refusée)
+# Objet posé sur le joueur, comme le reste d'un /give, si l'inventaire est plein (sinon la création est refusée)
 deposer-au-sol: true
 # Montants des chèques arrondis à l'entier inférieur
 montants-entiers: true
