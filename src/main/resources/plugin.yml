@@ -3,9 +3,9 @@ version: '${project.version}'
 main: org.Cry_Legende.sHWithdraw.SHWithdraw
 api-version: '1.21'
 author: Cry_Legende
-description: Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit.
+description: Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit, et le menu de l'EXP du joueur (/exp).
 depend: [Vault, NBTAPI]
-softdepend: [Essentials, SHLogs]
+softdepend: [Essentials, SHLogs, PlaceholderAPI, ViaVersion]
 
 commands:
   cheque:
@@ -14,11 +14,20 @@ commands:
   xpbottle:
     description: Met de l'EXP en bouteille.
     usage: /xpbottle <xp|all|<niveaux>l> [nombre]
+  exp:
+    description: Ouvre le menu de votre EXP. Avec des arguments, la commande /exp d'EssentialsX.
+    usage: /<command> [bouteille|give|set|take|show|reset]
+  xp:
+    description: Ouvre le menu de votre EXP. Avec des arguments, la commande /exp d'EssentialsX.
+    usage: /<command> [bouteille|give|set|take|show|reset]
   shwithdraw:
     description: Administration des chèques et bouteilles d'EXP.
     usage: /shwithdraw <givecashnote|givecashnoteall|givexpbottle|givexpbottleall|info|reload>
 
 permissions:
+  shwithdraw.menu:
+    description: Le menu de /exp (sans cette permission, /exp reste celle d'EssentialsX)
+    default: true
   shwithdraw.cheque.withdraw:
     description: /cheque
     default: op

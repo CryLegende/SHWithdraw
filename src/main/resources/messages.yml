@@ -40,7 +40,7 @@ bouteille:
   pas-assez: '&7&l« &c&lSH &8&l» &7Vous n''avez pas assez d''EXP ! (&c%balance%&7/&c%taken-amount%&7)'
   pas-assez-niveaux: '&7&l« &c&lSH &8&l» &7Vous n''avez pas assez d''EXP !'
   creation: '&7&l« &a&lSH &8&l» &7Experience mise en bouteille, &6-%taken-amount% EXP'
-  encaissement: '&7&l« &a&lSH &8&l» &7Ajout de &a%received-amount% EXP'
+  encaissement: '&a+%received-amount% EXP &7(/exp)'
   min: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas enchanter moins de &c%min-amount% EXP'
   max: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas enchanter plus de &c%max-amount% EXP'
   recu: '&7&l« &a&lSH &8&l» &7Vous avez reçu une bouteille d''EXP de &a%received-amount% EXP %note-amount%'
@@ -52,3 +52,60 @@ bouteille:
   info-unite: 'EXP'
 # Texte de %note-amount% dans les messages de don quand plusieurs objets sont donnés.
 quantite: '&7(x%count%)'
+
+# Menu de /exp, dialogue de mise en bouteille et ligne de gain d'EXP.
+exp:
+  # Ligne du joueur qui reçoit de l'EXP par « /exp give » (récompenses, console, staff), dans le format de tous les gains.
+  # %amount% : EXP reçue. Vide = muet.
+  gain: '&8 • &a+%amount% EXP &7(/exp)'
+  # /exp avec des arguments quand EssentialsX est absent (seul « give » marche alors).
+  usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/exp give <joueur> <exp|niveauxL>'
+  # Client trop ancien pour les dialogues : la commande est proposée dans le chat (clic = elle s'écrit).
+  sans-dialogue: "&7&l« &a&lSH &8&l» &7Tapez &e/xpbottle <exp> [nombre] &7pour mettre de l'EXP en bouteille. &8(Cliquez pour l'écrire)"
+  expire: '&7&l« &c&lSH &8&l» &7Cette fenêtre a expiré, rouvrez-la depuis /exp.'
+  # Mot qui met toute l'EXP en bouteilles (avec shwithdraw.xpbottle.withdraw.all), « all » marche aussi.
+  mot-tout: 'tout'
+  # Dialogue. %exp% : EXP du joueur, %taxe% : frais en %, %reference% et %cout-reference% : bouteille d'exemple
+  # (menu.bouteille-exemple de config.yml) et son prix frais compris, %min% / %max% : EXP d'une bouteille.
+  dialogue:
+    lignes:
+      - "&7&l« &a&lSkyHand &8&l»"
+      - "&fMettre de l'EXP en bouteille"
+      - "&7Vous avez &a%exp% EXP&7. La bouteille garde votre EXP pour plus tard : à boire, à donner ou à vendre."
+      - "&7Frais de &e%taxe% %&7, pris en plus : une bouteille de %reference% EXP vous coûte &e%cout-reference% EXP&7."
+      - "&7Écrivez l'EXP de chaque bouteille (1000, 1k) ou des niveaux (30 niveaux)."
+    # Sans frais (shwithdraw.bypass ou bouteille.taxe à 0).
+    lignes-sans-frais:
+      - "&7&l« &a&lSkyHand &8&l»"
+      - "&fMettre de l'EXP en bouteille"
+      - "&7Vous avez &a%exp% EXP&7. La bouteille garde votre EXP pour plus tard : à boire, à donner ou à vendre."
+      - "&7Écrivez l'EXP de chaque bouteille (1000, 1k) ou des niveaux (30 niveaux)."
+    # Ajoutée pour ceux qui ont shwithdraw.xpbottle.withdraw.all.
+    ligne-tout: "&7Écrivez « tout » pour mettre toute votre EXP en bouteilles."
+    champ-exp: "EXP dans chaque bouteille"
+    champ-nombre: "Nombre de bouteilles"
+    valider: "&aMettre en bouteille"
+    annuler: "&cAnnuler"
+  # Saisie refusée : le dialogue revient avec ce texte en tête.
+  erreurs:
+    permission: "&cVous ne pouvez pas mettre d'EXP en bouteille."
+    exp: "&cÉcrivez l'EXP de chaque bouteille, par exemple 1000, 1k ou 30 niveaux."
+    nombre: "&cÉcrivez un nombre de bouteilles entre 1 et %max%."
+    min: "&cUne bouteille contient au moins %min% EXP."
+    max: "&cUne bouteille contient au plus %max% EXP."
+    pas-assez: "&cIl vous faut %cout% EXP, vous en avez %exp%."
+    niveaux: "&cVous êtes niveau %niveau%."
+    tout-interdit: "&cÉcrivez l'EXP de chaque bouteille."
+    tout-trop: "&cUne bouteille contient au plus %max% EXP : demandez au moins %nombre% bouteilles."
+    inventaire-plein: "&cVotre inventaire est plein."
+  # Bouteilles faites depuis le menu. %count% : nombre, %amount% : EXP de chacune, %cost% : EXP retirée en tout,
+  # %frais% : texte exp.frais quand il y a des frais.
+  cree:
+    une: '&7&l« &a&lSH &8&l» &7Bouteille de &a%amount% EXP &7prête &8• &6-%cost% EXP%frais%'
+    plusieurs: '&7&l« &a&lSH &8&l» &a%count% &7bouteilles de &a%amount% EXP &7prêtes &8• &6-%cost% EXP%frais%'
+  frais: ' &7(dont %tax% de frais)'
+  # Toutes les bouteilles bues d'un coup. %count% : nombre, %amount% : EXP reçue.
+  boire:
+    une: '&7&l« &a&lSH &8&l» &7Bouteille d''EXP bue &8• &a+%amount% EXP &7(/exp)'
+    plusieurs: '&7&l« &a&lSH &8&l» &a%count% &7bouteilles d''EXP bues &8• &a+%amount% EXP &7(/exp)'
+    aucune: '&7&l« &6&lSH &8&l» &7Aucune bouteille d''EXP dans votre inventaire.'

@@ -34,12 +34,12 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
 
@@ -60,12 +60,14 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         "bouteille.fichier", "bouteilles-exp",
         "bouteille.creation", "%player% -> crée %count% x bouteille d'EXP de %amount% EXP (%total% EXP retirés, taxe %tax% EXP)",
         "bouteille.encaissement", "%player% -> utilise une bouteille d'EXP de %amount% EXP",
-        "bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%");
+        "bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%",
+        "bouteille.boire-tout", "%player% -> boit %count% bouteille(s) d'EXP d'un coup (%amount% EXP)");
 
     private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque", "Fait par:");
     private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle", "Enchanteur:");
-    // Le clic droit arrive parfois deux fois (main + seconde main) : un encaissement par clic
-    private final Set<UUID> redeemDelay = new HashSet<>();
+    // Le clic droit arrive parfois deux fois (main + seconde main) : un encaissement par clic. Les clics arrivent sur
+    // plusieurs fils (régions) : ensemble partagé sûr.
+    private final Set<UUID> redeemDelay = ConcurrentHashMap.newKeySet();
     private Economy economy;
     private ConversionObjets conversion;
     private volatile YamlConfiguration messages;
@@ -74,6 +76,16 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     private boolean wholeAmounts;
     private boolean blockCrafts;
     private boolean blockVillagers;
+    // Menu de /exp
+    private MenuExp menu;
+    private Dialogues dialogues;
+    private DialogBlindness aveuglement;
+    private volatile boolean dialoguesActifs = true;
+    private volatile int protocoleMin = 771;
+    private volatile boolean aveugler = true;
+    private volatile long referenceBouteille = 1000;
+    private volatile MenuExp.Son sonClic = new MenuExp.Son("item.book.page_turn", 0.8f, 1f);
+    private volatile MenuExp.Son sonErreur = new MenuExp.Son("block.note_block.bass", 0.8f, 0.7f);
 
     @Override
     public void onEnable() {
@@ -90,6 +102,17 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             getCommand(name).setExecutor(this);
             getCommand(name).setTabCompleter(this);
         }
+        // Menu de /exp : /exp et /xp seules l'ouvrent, le reste part à EssentialsX
+        aveuglement = new DialogBlindness(this, aveugler);
+        dialogues = new Dialogues(this, aveuglement);
+        menu = new MenuExp(this, loadMenus());
+        getServer().getPluginManager().registerEvents(dialogues, this);
+        getServer().getPluginManager().registerEvents(menu, this);
+        CommandeExp exp = new CommandeExp(this);
+        for (String name : List.of("exp", "xp")) {
+            getCommand(name).setExecutor(exp);
+            getCommand(name).setTabCompleter(exp);
+        }
         // Chèques et bouteilles d'un format plus ancien : remplacés par l'objet actuel, ils s'empilent avec les nouveaux
         conversion = new ConversionObjets(this, List.of(cash.material, xp.material), (objet, porteur) -> convertir(objet));
     }
@@ -99,12 +122,43 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (conversion != null) {
             conversion.arreter();
         }
+        if (menu != null) {
+            menu.fermerTout();
+        }
+        if (dialogues != null) {
+            dialogues.vider();
+        }
+        if (aveuglement != null) {
+            aveuglement.shutdown();
+        }
     }
 
     private void loadSettings() {
         config = load("config.yml");
         messages = load("messages.yml");
         applyConfig();
+    }
+
+    /** menus.yml du dossier du plugin (créé depuis le jar s'il manque, jamais complété : c'est un fichier de contenu). */
+    private YamlConfiguration loadMenus() {
+        File file = new File(getDataFolder(), "menus.yml");
+        if (!file.exists()) {
+            saveResource("menus.yml", false);
+        }
+        YamlConfiguration menus = new YamlConfiguration();
+        try {
+            menus.load(file);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning("menus.yml illisible, menu du jar utilisé : " + e.getMessage());
+            try (InputStream in = getResource("menus.yml")) {
+                if (in != null) {
+                    menus = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+                }
+            } catch (IOException jar) {
+                getLogger().warning("menus.yml du jar illisible : " + jar.getMessage());
+            }
+        }
+        return menus;
     }
 
     /**
@@ -135,6 +189,15 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         blockVillagers = config.getBoolean("bloquer-villageois", true);
         cash.load(config.getConfigurationSection("cheque"));
         xp.load(config.getConfigurationSection("bouteille"));
+        referenceBouteille = Math.max(1, config.getLong("menu.bouteille-exemple", 1000));
+        sonClic = MenuExp.Son.lire(config.getConfigurationSection("menu.sons.clic"), "item.book.page_turn", 0.8f, 1f);
+        sonErreur = MenuExp.Son.lire(config.getConfigurationSection("menu.sons.erreur"), "block.note_block.bass", 0.8f, 0.7f);
+        dialoguesActifs = config.getBoolean("dialogues.actif", true);
+        protocoleMin = config.getInt("dialogues.min-protocol", 771);
+        aveugler = config.getBoolean("dialogues.aveugler-pendant-dialogues", true);
+        if (aveuglement != null) {
+            aveuglement.setEnabled(aveugler);
+        }
     }
 
     /**
@@ -144,11 +207,17 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     private void reloadFiles(CommandSender sender) {
         YamlConfiguration loadedConfig;
         YamlConfiguration loadedMessages;
+        YamlConfiguration loadedMenus;
         try {
             ReloadException.read(new File(getDataFolder(), "config.yml"));
             ReloadException.read(new File(getDataFolder(), "messages.yml"));
+            File menusFile = new File(getDataFolder(), "menus.yml");
+            if (menusFile.exists()) {
+                ReloadException.read(menusFile);
+            }
             loadedConfig = completed("config.yml");
             loadedMessages = completed("messages.yml");
+            loadedMenus = loadMenus();
         } catch (ReloadException e) {
             getLogger().warning("Rechargement refusé, ancienne configuration conservée : " + e.getMessage());
             msg(sender, "reload-failed", "%file%", e.file(), "%line%", e.line(), "%error%", e.problem());
@@ -157,6 +226,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         config = loadedConfig;
         messages = loadedMessages;
         applyConfig();
+        menu.recharger(loadedMenus);
         msg(sender, "recharge");
     }
 
@@ -187,7 +257,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
         double balance = balance(type, player);
         if (args.length == 0) {
-            msg(player, type.id + ".aide", "%balance%", type.format(balance));
+            msg(player, type.id + ".aide", "%balance%", chiffre(type, balance));
             return true;
         }
 
@@ -235,16 +305,16 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
 
         boolean bypass = player.hasPermission(BYPASS);
         if (amount <= 0 || (!bypass && amount < type.min)) {
-            msg(player, type.id + ".min", "%min-amount%", type.format(type.min));
+            msg(player, type.id + ".min", "%min-amount%", chiffre(type, type.min));
             return true;
         }
         if (!bypass && amount > type.max) {
-            msg(player, type.id + ".max", "%max-amount%", type.format(type.max));
+            msg(player, type.id + ".max", "%max-amount%", chiffre(type, type.max));
             return true;
         }
         double total = amount * count;
         if (balance < total) {
-            msg(player, type.id + ".pas-assez", "%balance%", type.format(balance), "%taken-amount%", type.format(total));
+            msg(player, type.id + ".pas-assez", "%balance%", chiffre(type, balance), "%taken-amount%", chiffre(type, total));
             return true;
         }
         if (!dropOnFloor && player.getInventory().firstEmpty() == -1) {
@@ -264,12 +334,12 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         // La taxe est retirée de la valeur de l'objet, pas du solde
         double tax = bypass ? 0 : amount * type.taxPercent / 100;
         if (tax > 0) {
-            msg(player, type.id + ".taxe", "%tax%", type.format(tax * count));
+            msg(player, type.id + ".taxe", "%tax%", chiffre(type, tax * count));
         }
         give(player, type.create(amount - tax, count, player.getName()));
         log(type, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
             "%amount%", type.format(amount - tax), "%total%", type.format(total), "%tax%", type.format(tax * count));
-        msg(player, type.id + ".creation", "%taken-amount%", type.format(total), "%balance%", type.format(balance(type, player)));
+        msg(player, type.id + ".creation", "%taken-amount%", chiffre(type, total), "%balance%", chiffre(type, balance(type, player)));
         sound(player, type.soundCreate, type.soundCreateVolume, type.soundCreatePitch);
         return true;
     }
@@ -344,7 +414,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             return;
         }
         msg(player, "info", "%type%", text(type.id + ".info-type"),
-            "%amount%", type.format(type.read(item)), "%unit%", text(type.id + ".info-unite"),
+            "%amount%", Nombres.montant(type.read(item)), "%unit%", text(type.id + ".info-unite"),
             "%count%", String.valueOf(item.getAmount()));
     }
 
@@ -389,10 +459,10 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             give(target, type.create(amount, count, signer));
             log(type, "don", "%sender%", sender.getName(), "%player%", target.getName(),
                 "%count%", String.valueOf(count), "%amount%", type.format(amount));
-            msg(target, type.id + (all ? ".donne-a-tous" : ".recu"), "%received-amount%", type.format(amount), "%note-amount%", noteAmount);
+            msg(target, type.id + (all ? ".donne-a-tous" : ".recu"), "%received-amount%", chiffre(type, amount), "%note-amount%", noteAmount);
         }
         if (sender instanceof Player && !all) {
-            msg(sender, "admin-donne", "%player%", targets.get(0).getName(), "%received-amount%", type.format(amount), "%note-amount%", noteAmount);
+            msg(sender, "admin-donne", "%player%", targets.get(0).getName(), "%received-amount%", chiffre(type, amount), "%note-amount%", noteAmount);
         }
     }
 
@@ -446,7 +516,9 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             setTotalXp(player, totalXp(player) + (int) value);
             log(type, "encaissement", "%player%", player.getName(), "%amount%", type.format(value));
         }
-        msg(player, type.id + ".encaissement", "%received-amount%", type.format(value), "%balance%", type.format(balance(type, player)));
+        // une bouteille donne la partie entière de sa valeur : c'est elle qu'on annonce
+        msg(player, type.id + ".encaissement", "%received-amount%", chiffre(type, type == xp ? (int) value : value),
+            "%balance%", chiffre(type, balance(type, player)));
         sound(player, type.soundRedeem, type.soundRedeemVolume, type.soundRedeemPitch);
     }
 
@@ -594,25 +666,219 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
     }
 
+    /** Montant d'un message : EXP en entier (« 1 000 »), SHCoins avec décimales s'il y en a (« 1 500,50 »). */
+    private String chiffre(NoteType type, double value) {
+        return type == xp ? Nombres.entier((long) value) : Nombres.montant(value);
+    }
+
+    // ------------------------------------------------------------------ menu de /exp
+
+    MenuExp menu() {
+        return menu;
+    }
+
+    Dialogues dialogues() {
+        return dialogues;
+    }
+
+    boolean dialoguesActifs() {
+        return dialoguesActifs;
+    }
+
+    int protocoleMin() {
+        return protocoleMin;
+    }
+
+    MenuExp.Son sonClic() {
+        return sonClic;
+    }
+
+    MenuExp.Son sonErreur() {
+        return sonErreur;
+    }
+
+    boolean papi() {
+        return getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
+    }
+
+    long referenceBouteille() {
+        return referenceBouteille;
+    }
+
+    double minBouteille() {
+        return xp.min;
+    }
+
+    double maxBouteille() {
+        return xp.max;
+    }
+
+    /** Frais des bouteilles pour ce joueur, en % (0 avec shwithdraw.bypass). */
+    double taxeBouteille(Player player) {
+        return player.hasPermission(BYPASS) ? 0 : xp.taxPercent;
+    }
+
+    /** Texte brut de messages.yml (vide si absent). */
+    String texte(String key) {
+        return text(key);
+    }
+
+    /** Lignes de messages.yml (liste, ou un seul texte). */
+    List<String> lignes(String key) {
+        if (messages.isList(key)) {
+            return messages.getStringList(key);
+        }
+        String t = messages.getString(key);
+        return t == null || t.isEmpty() ? List.of() : List.of(t);
+    }
+
+    /** Envoie un message de messages.yml ; vide = muet. */
+    void message(CommandSender sender, String key, String... replacements) {
+        msg(sender, key, replacements);
+    }
+
+    static String remplacer(String text, String... replacements) {
+        String t = text;
+        for (int i = 0; i + 1 < replacements.length; i += 2) {
+            t = t.replace(replacements[i], replacements[i + 1]);
+        }
+        return t;
+    }
+
+    /** Bouteilles d'EXP de ce plugin dans l'inventaire du joueur : {nombre, EXP qu'elles donnent}. */
+    long[] bouteillesPortees(Player player) {
+        long count = 0;
+        long exp = 0;
+        for (ItemStack item : player.getInventory().getContents()) {
+            double value = xp.read(item);
+            if (value >= 0) {
+                count += item.getAmount();
+                exp += (long) (int) value * item.getAmount();
+            }
+        }
+        return new long[]{count, exp};
+    }
+
+    /** Boit d'un coup toutes les bouteilles d'EXP de ce plugin portées par le joueur (inventaire et seconde main). */
+    void boireTout(Player player) {
+        if (!player.hasPermission(xp.permission + ".redeem")) {
+            msg(player, "pas-de-permission");
+            sonErreur.jouer(player);
+            return;
+        }
+        ItemStack[] contents = player.getInventory().getContents();
+        long start = totalXp(player);
+        long gain = 0;
+        long count = 0;
+        for (int i = 0; i < contents.length; i++) {
+            double value = xp.read(contents[i]);
+            if (value < 0) {
+                continue;
+            }
+            long stack = (long) (int) value * contents[i].getAmount();
+            if (start + gain + stack > Integer.MAX_VALUE) {
+                break;
+            }
+            gain += stack;
+            count += contents[i].getAmount();
+            // retirées avant de créditer : impossible de boire deux fois la même
+            player.getInventory().setItem(i, null);
+        }
+        if (count == 0) {
+            msg(player, "exp.boire.aucune");
+            sonErreur.jouer(player);
+            return;
+        }
+        setTotalXp(player, (int) Math.min(Integer.MAX_VALUE, totalXp(player) + gain));
+        log(xp, "boire-tout", "%player%", player.getName(), "%count%", String.valueOf(count), "%amount%", xp.format(gain));
+        msg(player, count == 1 ? "exp.boire.une" : "exp.boire.plusieurs", "%count%", Nombres.entier(count),
+            "%amount%", Nombres.entier(gain));
+        sound(player, xp.soundRedeem, xp.soundRedeemVolume, xp.soundRedeemPitch);
+    }
+
+    /**
+     * Mise en bouteille demandée dans le dialogue du menu. exp : EXP de chaque bouteille (« 1000 », « 1k »), « tout », ou
+     * des niveaux (« 30 niveaux » : l'EXP de ces niveaux, frais compris, partagée entre les bouteilles). Rend null si c'est
+     * fait, sinon le texte de l'erreur à montrer dans le dialogue.
+     */
+    String bouteillesDepuisDialogue(Player player, String exp, String nombreTexte) {
+        if (!player.hasPermission(xp.permission + ".withdraw")) {
+            return text("exp.erreurs.permission");
+        }
+        Integer count = Nombres.compte(nombreTexte);
+        if (count == null || count > xp.maxPerCommand) {
+            return remplacer(text("exp.erreurs.nombre"), "%max%", String.valueOf(xp.maxPerCommand));
+        }
+        boolean bypass = player.hasPermission(BYPASS);
+        double tax = bypass ? 0 : xp.taxPercent;
+        long total = totalXp(player);
+        String raw = exp.trim().toLowerCase(Locale.ROOT);
+        long net;
+        if (raw.equals(text("exp.mot-tout").toLowerCase(Locale.ROOT)) || raw.equals("all")) {
+            if (!player.hasPermission(xp.permission + ".withdraw.all")) {
+                return text("exp.erreurs.tout-interdit");
+            }
+            net = Experience.netMaximum(total, count, tax);
+            if (!bypass && net > xp.max) {
+                long needed = (long) Math.ceil(total / (double) Experience.cout((long) xp.max, tax));
+                return remplacer(text("exp.erreurs.tout-trop"), "%max%", Nombres.entier((long) xp.max),
+                    "%nombre%", Nombres.entier(Math.min(needed, xp.maxPerCommand)));
+            }
+        } else {
+            Integer levels = Nombres.niveaux(raw);
+            if (levels != null) {
+                if (levels > player.getLevel()) {
+                    return remplacer(text("exp.erreurs.niveaux"), "%niveau%", Nombres.entier(player.getLevel()));
+                }
+                long points = Experience.pointsDuNiveau(player.getLevel()) - Experience.pointsDuNiveau(player.getLevel() - levels);
+                net = Experience.netMaximum(points, count, tax);
+            } else {
+                Long points = Nombres.points(raw, Integer.MAX_VALUE);
+                if (points == null) {
+                    return text("exp.erreurs.exp");
+                }
+                net = points;
+            }
+        }
+        return creerBouteilles(player, net, count, bypass);
+    }
+
+    /** Bouteilles contenant exactement « net » EXP chacune, frais pris en plus. null si c'est fait, sinon l'erreur. */
+    private String creerBouteilles(Player player, long net, int count, boolean bypass) {
+        double tax = bypass ? 0 : xp.taxPercent;
+        if (net <= 0 || (!bypass && net < xp.min)) {
+            return remplacer(text("exp.erreurs.min"), "%min%", Nombres.entier((long) xp.min));
+        }
+        if (!bypass && net > xp.max) {
+            return remplacer(text("exp.erreurs.max"), "%max%", Nombres.entier((long) xp.max));
+        }
+        long fee = Experience.frais(net, tax);
+        long cost = (net + fee) * count;
+        long total = totalXp(player);
+        if (cost > total) {
+            return remplacer(text("exp.erreurs.pas-assez"), "%cout%", Nombres.entier(cost), "%exp%", Nombres.entier(total));
+        }
+        if (!dropOnFloor && player.getInventory().firstEmpty() == -1) {
+            return text("exp.erreurs.inventaire-plein");
+        }
+        setTotalXp(player, (int) (total - cost));
+        give(player, xp.create(net, count, player.getName()));
+        log(xp, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
+            "%amount%", xp.format(net), "%total%", xp.format(cost), "%tax%", xp.format(fee * count));
+        String frais = fee > 0 ? remplacer(text("exp.frais"), "%tax%", Nombres.entier(fee * count)) : "";
+        msg(player, count == 1 ? "exp.cree.une" : "exp.cree.plusieurs", "%count%", Nombres.entier(count),
+            "%amount%", Nombres.entier(net), "%cost%", Nombres.entier(cost), "%frais%", frais);
+        sound(player, xp.soundCreate, xp.soundCreateVolume, xp.soundCreatePitch);
+        return null;
+    }
+
     // EXP totale d'un niveau (formules vanilla)
     static int xpAtLevel(int level) {
-        if (level <= 16) {
-            return level * level + 6 * level;
-        }
-        if (level <= 31) {
-            return (int) (2.5 * level * level - 40.5 * level + 360);
-        }
-        return (int) (4.5 * level * level - 162.5 * level + 2220);
+        return (int) Experience.pointsDuNiveau(level);
     }
 
     static int xpToNextLevel(int level) {
-        if (level <= 15) {
-            return 2 * level + 7;
-        }
-        if (level <= 30) {
-            return 5 * level - 38;
-        }
-        return 9 * level - 158;
+        return Experience.pointsPourSuivant(level);
     }
 
     static int totalXp(Player player) {

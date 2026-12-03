@@ -1,6 +1,7 @@
 # SHWithdraw
 #
-# Transforme des SHCoins en chèques et de l'EXP en bouteilles, encaissables par clic droit.
+# Transforme des SHCoins en chèques et de l'EXP en bouteilles, encaissables par clic droit. /exp ouvre le menu de l'EXP du
+# joueur (son EXP, mise en bouteille, bouteilles à boire d'un coup, ce qui se fait avec l'EXP) : pages dans menus.yml.
 # Les objets utilisent les clés NBT bCashNote et bWithdrawXp : les chèques et bouteilles déjà en jeu restent encaissables.
 # Un chèque ou une bouteille d'un autre format (ou fabriqué avec d'anciens réglages) est remplacé par l'objet que donnent les
 # réglages ci-dessous, à valeur et signataire identiques : à la connexion, à l'ouverture d'un conteneur, au ramassage et
@@ -8,6 +9,9 @@
 # Les messages sont dans messages.yml.
 #
 # Commandes :
+#   /exp, /xp                                 Menu de l'EXP du joueur. « /exp bouteille » : dialogue de mise en bouteille.
+#   /exp <give|set|take|show|reset> ...       Commande /exp d'EssentialsX, inchangée. Après « give », le joueur qui reçoit
+#                                             de l'EXP voit la ligne exp.gain de messages.yml (« +X EXP (/exp) »).
 #   /cheque <montant|all> [nombre]            Transforme des SHCoins en chèque.
 #   /xpbottle <xp|all|<niveaux>l> [nombre]    Met de l'EXP en bouteille.
 #   /shwithdraw givecashnote <joueur> <montant> [nombre] [signataire]    Donne des chèques à un joueur.
@@ -20,6 +24,7 @@
 #   Les sous-commandes de /shwithdraw marchent en console, sauf info. Anciens noms acceptés : givenote, givexpb, givexpball.
 #
 # Permissions :
+#   shwithdraw.menu                   Le menu de /exp (tous par défaut ; sans elle, /exp reste celle d'EssentialsX).
 #   shwithdraw.cheque.withdraw        Créer un chèque.
 #   shwithdraw.cheque.withdraw.all    /cheque all (op par défaut).
 #   shwithdraw.cheque.redeem          Encaisser un chèque.
@@ -30,6 +35,8 @@
 #   shwithdraw.admin                  Toutes les sous-commandes de /shwithdraw et shwithdraw.bypass (op par défaut).
 #   shwithdraw.admin.givecashnote, .givecashnoteall, .givexpbottle, .givexpbottleall, .info, .reload
 #                                     Une permission par sous-commande, pour en déléguer une partie au staff (op par défaut).
+#
+# /shwithdraw reload relit aussi menus.yml.
 
 # Objet posé sur le joueur, comme le reste d'un /give, si l'inventaire est plein (sinon la création est refusée)
 deposer-au-sol: true
@@ -108,6 +115,31 @@ bouteille:
   # Hauteur du son d'utilisation
   son-encaissement-hauteur: 1.2
 
+# Menu de /exp (ses pages sont dans menus.yml)
+menu:
+  # Bouteille prise en exemple dans le menu et proposée dans le dialogue (« une bouteille de 1 000 EXP vous coûte 1 010 EXP »).
+  # Depuis le menu, la bouteille contient exactement l'EXP demandée et les frais (bouteille.taxe) sont pris en plus.
+  bouteille-exemple: 1000
+  sons:
+    # Clic sur un bouton du menu
+    clic:
+      son: item.book.page_turn
+      volume: 0.8
+      hauteur: 1.0
+    # Saisie refusée, rien à boire
+    erreur:
+      son: block.note_block.bass
+      volume: 0.8
+      hauteur: 0.7
+
+# Dialogue de mise en bouteille (clients 1.21.6 et plus ; les autres reçoivent /xpbottle à compléter dans le chat)
+dialogues:
+  actif: true
+  # Version de protocole minimale du client, lue avec ViaVersion (771 = 1.21.6)
+  min-protocol: 771
+  # Fond noir (effet Cécité) tant que le dialogue est affiché
+  aveugler-pendant-dialogues: true
+
 # Lignes écrites dans SHLogs (plugins/SHLogs/SHWithdraw/).
 # fichier : nom du fichier de log. Les autres clés sont les lignes écrites.
 logs:
@@ -127,3 +159,5 @@ logs:
     encaissement: "%player% -> utilise une bouteille d'EXP de %amount% EXP"
     # Bouteille donnée avec /shwithdraw. Variables : %sender%, %player%, %count%, %amount%.
     don: "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%"
+    # Toutes les bouteilles bues d'un coup depuis /exp. Variables : %player%, %count%, %amount% (EXP reçue).
+    boire-tout: "%player% -> boit %count% bouteille(s) d'EXP d'un coup (%amount% EXP)"

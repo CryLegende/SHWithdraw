@@ -4,7 +4,7 @@
 
 # SHWithdraw
 
-*Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit.*
+*Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit, et le menu de l'EXP du joueur (/exp).*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -15,6 +15,8 @@
 ## Présentation
 
 Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit. `/cheque` transforme des SHCoins en chèque, `/xpbottle` met de l'EXP en bouteille.
+
+`/exp` (et `/xp`) ouvre le menu de l'EXP du joueur, décrit dans `menus.yml` : son niveau et son EXP, la mise en bouteille par un dialogue (la bouteille contient exactement l'EXP demandée, les frais sont pris en plus : 1 000 EXP en bouteille coûtent 1 010 EXP à 1 %), toutes ses bouteilles bues d'un coup, et des boutons vers l'enchanteur, le tinkerer, l'hôtel des ventes, l'exp de network et une page « Gagner de l'EXP ». Avec des arguments (`give`, `set`, `take`, `show`, `reset`), `/exp` reste la commande d'EssentialsX ; après un `give`, chaque joueur qui a reçu de l'EXP voit la ligne `+X EXP (/exp)` : les récompenses qui donnent de l'EXP par `exp give` n'écrivent donc pas leur propre ligne.
 
 Les objets portent les clés NBT `bCashNote` et `bWithdrawXp` : les chèques et bouteilles déjà en circulation restent encaissables.
 
@@ -27,12 +29,13 @@ Utilisé sur : **Opale**.
 ## Dépendances
 
 - Obligatoires : `Vault`, `NBTAPI`
-- Optionnelles : `Essentials`, `SHLogs`
+- Optionnelles : `Essentials` (`/exp give|set|take|show|reset`), `SHLogs`, `PlaceholderAPI` (placeholders dans `menus.yml`), `ViaVersion` (version du client pour le dialogue)
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
+| `/exp` | `/xp` | Menu de l'EXP du joueur. `/exp bouteille` : dialogue de mise en bouteille. Avec d'autres arguments : la commande `/exp` d'EssentialsX. | `shwithdraw.menu` |
 | `/cheque <montant\|all> [nombre]` | — | Transforme des SHCoins en chèque. | `shwithdraw.cheque.withdraw` (`all` : `shwithdraw.cheque.withdraw.all`) |
 | `/xpbottle <xp\|all\|<niveaux>l> [nombre]` | — | Met de l'EXP en bouteille. | `shwithdraw.xpbottle.withdraw` (`all` : `shwithdraw.xpbottle.withdraw.all`) |
 | `/shwithdraw givecashnote <joueur> <montant> [nombre] [signataire]` | `/shwithdraw givenote` | Donne des chèques à un joueur. | `shwithdraw.admin.givecashnote` |
@@ -40,7 +43,7 @@ Utilisé sur : **Opale**.
 | `/shwithdraw givexpbottle <joueur> <xp> [nombre] [enchanteur]` | `/shwithdraw givexpb` | Donne des bouteilles d'EXP à un joueur. | `shwithdraw.admin.givexpbottle` |
 | `/shwithdraw givexpbottleall <xp> [nombre] [enchanteur]` | `/shwithdraw givexpball` | Donne des bouteilles d'EXP à tous les joueurs en ligne. | `shwithdraw.admin.givexpbottleall` |
 | `/shwithdraw info` | — | Affiche le type et la valeur réellement stockée (celle qui sera encaissée) de l'objet tenu en main. | `shwithdraw.admin.info` |
-| `/shwithdraw reload` | — | Recharge `config.yml` et `messages.yml`. Un fichier YAML invalide laisse l'ancienne configuration en place et affiche le fichier et la ligne de l'erreur. | `shwithdraw.admin.reload` |
+| `/shwithdraw reload` | — | Recharge `config.yml`, `messages.yml` et `menus.yml`. Un fichier YAML invalide laisse l'ancienne configuration en place et affiche le fichier et la ligne de l'erreur. | `shwithdraw.admin.reload` |
 
 Les sous-commandes de `/shwithdraw` marchent en console, sauf `info`. L'encaissement se fait par clic droit sur l'objet (`shwithdraw.cheque.redeem`, `shwithdraw.xpbottle.redeem`).
 
@@ -48,6 +51,7 @@ Les sous-commandes de `/shwithdraw` marchent en console, sauf `info`. L'encaisse
 
 | Permission | Description | Par défaut |
 |---|---|---|
+| `shwithdraw.menu` | Le menu de `/exp` (sans elle, `/exp` reste celle d'EssentialsX) | `true` |
 | `shwithdraw.cheque.withdraw` | `/cheque` | `op` |
 | `shwithdraw.cheque.withdraw.all` | `/cheque all` | `op` |
 | `shwithdraw.cheque.redeem` | Encaisser un chèque | `op` |
@@ -70,6 +74,7 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 <pre>
 plugins/SHWithdraw/
 ├── <a href="src/main/resources/config.yml">config.yml</a>
+├── <a href="src/main/resources/menus.yml">menus.yml</a>
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 

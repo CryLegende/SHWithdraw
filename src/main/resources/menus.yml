@@ -1,0 +1,220 @@
+# Pages du menu de /exp. Chaque objet a une case, une icône (matière Minecraft, ou TETE_JOUEUR pour la tête du joueur),
+# un nom et une description (lore). « permission: x » : l'objet n'est montré qu'à ceux qui l'ont.
+#
+# Dans les textes : codes &, placeholders de PlaceholderAPI (%...%), et valeurs du plugin entre accolades.
+#   {joueur} {niveau} {niveau-suivant}     pseudo, niveau actuel et suivant
+#   {exp} {manque}                         EXP totale du joueur, EXP qui manque pour le niveau suivant
+#   {bouteilles} {bouteilles-exp}          bouteilles d'EXP portées (inventaire, seconde main) et l'EXP qu'elles donnent
+#   {taxe} {min} {max}                     frais des bouteilles en %, EXP minimale et maximale d'une bouteille
+#   {reference} {cout-reference}           bouteille d'exemple (config.yml, menu.bouteille-exemple) et son prix frais compris
+#   {possibles}                            nombre de bouteilles d'exemple que le joueur peut faire
+# Une ligne qui commence par [si:x] ne s'affiche que si x est vrai, [sinon:x] seulement s'il est faux. x = exp, niveau,
+#   bouteilles, une-bouteille, plusieurs-bouteilles, possibles, une-possible, plusieurs-possibles, taxe, tout (droit de
+#   tout mettre en bouteille), permission:<permission>, ou un placeholder (%...%) : vrai s'il donne un nombre non nul,
+#   « Yes » ou « Oui ».
+#
+# Actions au clic (liste « clic ») :
+#   [joueur] commande     lancée par le joueur (le menu se ferme)
+#   [console] commande    lancée par la console, {joueur} = son pseudo
+#   [page] gagner         une autre page de ce fichier      [accueil]      [fermer]
+#   [bouteille]           dialogue de mise en bouteille
+#   [boire]               boit d'un coup toutes les bouteilles d'EXP portées
+#
+# Boutons choisis d'après l'usage sur Opale en novembre 2026 (joueurs distincts, sans le staff) : /enchant 101 joueurs
+# (81 nouveaux), /enchanter 37, /xpbottle 25 (surtout « 1010 » pour une bouteille de 1 000), /tinker 6 ; questions du chat :
+# comment mettre son EXP en bouteille, qui achète de l'EXP, comment gagner de l'EXP, les mobs n'en donnent pas.
+#
+# « bordure » : vitre posée tout autour des pages qui ont bordure: true.
+
+bordure: BLACK_STAINED_GLASS_PANE
+
+# Bouton commun de retour vers l'accueil, sur toutes les pages sauf l'accueil.
+retour:
+  case: 40
+  icone: PAPER
+  nom: "&c⤾ Retour"
+  lore:
+    - ""
+    - "&7&o(( Cliquez pour revenir ))"
+
+accueil:
+  titre: "&8&lMenu &8| Mon EXP"
+  lignes: 5
+  bordure: true
+  objets:
+    exp:
+      case: 4
+      icone: TETE_JOUEUR
+      nom: "&aVotre EXP"
+      lore:
+        - ""
+        - "&7Niveau &a{niveau} &8• &a{exp} EXP"
+        - "&7Encore &a{manque} EXP &7pour le niveau {niveau-suivant}"
+        - "[si:une-possible]&7De quoi faire &a1 &7bouteille de {reference} EXP"
+        - "[si:plusieurs-possibles]&7De quoi faire &a{possibles} &7bouteilles de {reference} EXP"
+    bouteille:
+      case: 11
+      icone: GLASS_BOTTLE
+      nom: "&aMettre en bouteille"
+      lore:
+        - ""
+        - "&7Gardez votre EXP dans une bouteille,"
+        - "&7à boire, donner ou vendre plus tard."
+        - "[si:taxe]&7Frais de {taxe} % en plus : {reference} EXP"
+        - "[si:taxe]&7en bouteille vous coûtent {cout-reference} EXP."
+        - ""
+        - "&7&o(( Cliquez pour choisir la quantité ))"
+      clic:
+        - "[bouteille]"
+    boire:
+      case: 13
+      icone: EXPERIENCE_BOTTLE
+      brillant: true
+      nom: "&aBoire mes bouteilles"
+      lore:
+        - ""
+        - "[si:une-bouteille]&71 bouteille d'EXP sur vous &8• &a+{bouteilles-exp} EXP"
+        - "[si:plusieurs-bouteilles]&7{bouteilles} bouteilles d'EXP sur vous &8• &a+{bouteilles-exp} EXP"
+        - "[sinon:bouteilles]&7Aucune bouteille d'EXP sur vous."
+        - ""
+        - "[si:bouteilles]&7&o(( Cliquez pour tout boire d'un coup ))"
+      clic:
+        - "[boire]"
+    enchanteur:
+      case: 15
+      icone: ENCHANTING_TABLE
+      nom: "&dEnchanteur"
+      lore:
+        - ""
+        - "&7Achetez des livres d'enchantement"
+        - "&7avec votre EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] enchanter"
+    tinkerer:
+      case: 20
+      icone: GRINDSTONE
+      nom: "&6Tinkerer"
+      lore:
+        - ""
+        - "&7Échangez vos livres et objets"
+        - "&7enchantés contre de l'EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] tinkerer"
+    gagner:
+      case: 22
+      icone: BOOK
+      nom: "&eGagner de l'EXP"
+      lore:
+        - ""
+        - "&7Ce qui rapporte de l'EXP ici."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[page] gagner"
+    hdv:
+      case: 24
+      icone: BELL
+      nom: "&6Vendre ou acheter de l'EXP"
+      lore:
+        - ""
+        - "&7Les bouteilles d'EXP se vendent"
+        - "&7et s'achètent à l'hôtel des ventes."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] hdv"
+    network:
+      case: 31
+      icone: NETHER_STAR
+      nom: "&bExp de network"
+      lore:
+        - ""
+        - "&7Une autre exp : elle se gagne sur"
+        - "&7tout le réseau et débloque des bonus."
+        - "[si:%shnetworklevel_level%]&bNiveau de network %shnetworklevel_level%"
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] network"
+    fermer:
+      case: 40
+      icone: BARRIER
+      nom: "&cFermer"
+      clic:
+        - "[fermer]"
+
+# Ce qui rapporte de l'EXP sur Opale : le minage, l'agriculture et les box (les créatures des spawners n'en donnent pas).
+gagner:
+  titre: "&8&lMenu &8| Gagner de l'EXP"
+  lignes: 5
+  bordure: true
+  objets:
+    titre:
+      case: 4
+      icone: BOOK
+      nom: "&eGagner de l'EXP"
+      lore:
+        - "&7Ce qui rapporte de l'EXP ici."
+    minage:
+      case: 11
+      icone: IRON_PICKAXE
+      nom: "&fMinez"
+      lore:
+        - ""
+        - "&7Casser des minerais"
+        - "&7rapporte de l'EXP."
+    agriculture:
+      case: 13
+      icone: WHEAT
+      nom: "&eCultivez"
+      lore:
+        - ""
+        - "&7Récoltez vos champs :"
+        - "&7l'agriculture rapporte de l'EXP."
+    box:
+      case: 15
+      icone: TRIPWIRE_HOOK
+      nom: "&dOuvrez des box"
+      lore:
+        - ""
+        - "&7Les box contiennent"
+        - "&7des bouteilles d'EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] box"
+    extraction:
+      case: 20
+      icone: ENCHANTED_BOOK
+      nom: "&dExtraction d'exp"
+      lore:
+        - ""
+        - "&7Cet enchantement vous fait"
+        - "&7gagner plus d'EXP."
+        - ""
+        - "&7&o(( Cliquez pour voir les enchantements ))"
+      clic:
+        - "[joueur] enchanter"
+    spawners:
+      case: 22
+      icone: SPAWNER
+      nom: "&cCréatures des spawners"
+      lore:
+        - ""
+        - "&7Elles ne donnent pas d'EXP."
+    tinkerer:
+      case: 24
+      icone: GRINDSTONE
+      nom: "&6Tinkerer"
+      lore:
+        - ""
+        - "&7Vos livres et objets enchantés"
+        - "&7s'échangent contre de l'EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] tinkerer"
