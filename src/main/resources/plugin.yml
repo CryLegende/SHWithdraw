@@ -9,8 +9,8 @@ softdepend: [Essentials, SHLogs, PlaceholderAPI, ViaVersion]
 
 commands:
   cheque:
-    description: Transforme des SHCoins en chèque.
-    usage: /cheque <montant|all> [nombre]
+    description: Transforme des SHCoins en chèque. Sans montant, ouvre la fenêtre « Faire un chèque ».
+    usage: /cheque [<montant|all> [nombre]]
   xpbottle:
     description: Met de l'EXP en bouteille.
     usage: /xpbottle <xp|all|<niveaux>l> [nombre]

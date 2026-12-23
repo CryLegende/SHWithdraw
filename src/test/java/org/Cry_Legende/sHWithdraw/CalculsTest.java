@@ -2,6 +2,7 @@ package org.Cry_Legende.sHWithdraw;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,6 +69,29 @@ class CalculsTest {
         assertEquals(3, Nombres.compte(" 3 "));
         assertNull(Nombres.compte("0"));
         assertNull(Nombres.compte("2.5"));
+    }
+
+    /** Une pile de chèques vaut exactement la somme de ses chèques. */
+    @Test
+    void totalDUnePile() {
+        assertEquals(6140.8, Nombres.total(95.95, 64));
+        assertEquals(950, Nombres.total(950, 1));
+        assertEquals(60_800_000, Nombres.total(950_000, 64));
+        assertEquals(0.3, Nombres.total(0.1, 3));
+        assertEquals("6 140,80", Nombres.montant(Nombres.total(95.95, 64)));
+    }
+
+    @Test
+    void montantsRecents() {
+        long[] l = MontantsRecents.ajouter(new long[0], 5000, 3);
+        assertArrayEquals(new long[]{5000}, l);
+        l = MontantsRecents.ajouter(MontantsRecents.ajouter(l, 10_000, 3), 50_000, 3);
+        assertArrayEquals(new long[]{50_000, 10_000, 5000}, l);
+        // déjà là : il repasse en tête, sans doublon
+        assertArrayEquals(new long[]{5000, 50_000, 10_000}, MontantsRecents.ajouter(l, 5000, 3));
+        // plein : le plus ancien part ; maximum abaissé : la liste suit
+        assertArrayEquals(new long[]{7, 50_000, 10_000}, MontantsRecents.ajouter(l, 7, 3));
+        assertArrayEquals(new long[]{7}, MontantsRecents.ajouter(l, 7, 1));
     }
 
     @Test

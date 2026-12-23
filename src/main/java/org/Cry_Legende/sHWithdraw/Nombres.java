@@ -44,6 +44,11 @@ final class Nombres {
         return centimes == 0 ? debut : debut + "," + (centimes < 10 ? "0" : "") + centimes;
     }
 
+    /** Valeur de « nombre » chèques pareils, calculée en décimal (6 140,8 et non 6 140,799999999999). */
+    static double total(double valeur, int nombre) {
+        return BigDecimal.valueOf(valeur).multiply(BigDecimal.valueOf(nombre)).doubleValue();
+    }
+
     /**
      * Points d'EXP écrits par le joueur : « 1000 », « 1 000 », « 1.000 », « 1k », « 1,5k », « 2m ». Null si illisible, nul,
      * négatif ou plus grand que {@code max}.

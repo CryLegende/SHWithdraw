@@ -26,12 +26,49 @@ cheque:
   pas-assez: '&7&l« &c&lSH &8&l» &cVous n''avez pas assez de SHCoins ! (&c%balance%&7/&c%taken-amount%&7SHC)'
   creation: '&7&l« &a&lSH &8&l» &7Chèque créé, &6-%taken-amount% SHCoins'
   encaissement: '&7&l« &a&lSH &8&l» &7Chèque encaissé, &a+%received-amount% SHCoins'
+  # Accroupi, un clic encaisse toute la pile tenue. %count% : nombre de chèques, %received-amount% : leur total.
+  encaissement-pile: '&7&l« &a&lSH &8&l» &a%count% &7chèques encaissés &8• &a+%received-amount% SHCoins &7(/money)'
+  # Barre d'action après un seul chèque pris dans une pile (vide = rien).
+  astuce-pile: '&7Accroupi, un clic encaisse toute la pile'
   min: '&7&l« &c&lSH &8&l» &cVous ne pouvez pas faire un chèque de moins de &c%min-amount% SHCoins'
   max: '&7&l« &c&lSH &8&l» &cVous ne pouvez pas faire un chèque de plus de &c%max-amount% SHCoins'
   recu: '&7&l« &a&lSH &8&l» &7Vous avez reçu un chèque de &a%received-amount% SHCoins ! %note-amount%'
   donne-a-tous: '&7&l« &d&lSH &8&l» &dTous les joueurs ont reçu un chèque de &5%received-amount% SHCoins &d!'
   taxe: '&7&l« &e&lSH &8&l» &7Vous avez payé &e%tax% SHC &7de taxes pour cette transaction'
   echec: '&7&l« &c&lSH &8&l» &7Transaction échouée, veuillez essayer avec un autre montant!'
+  # Fenêtre de /cheque sans montant. %solde% : argent du joueur, %taxe% : frais en %, %montant% : un montant choisi récemment.
+  dialogue:
+    lignes:
+      - "&7&l« &b&lSkyHand &8&l»"
+      - "&fFaire un chèque"
+      - "&7Vous avez &a%solde% SHCoins&7. Un chèque est un objet à donner ou à vendre."
+      - "&e%taxe% % &7de frais sont retirés de sa valeur."
+      - "&7Écrivez le montant comme 50000, 50k ou 1,5M."
+    # Sans frais (shwithdraw.bypass ou cheque.taxe à 0).
+    lignes-sans-frais:
+      - "&7&l« &b&lSkyHand &8&l»"
+      - "&fFaire un chèque"
+      - "&7Vous avez &a%solde% SHCoins&7. Un chèque est un objet à donner ou à vendre."
+      - "&7Écrivez le montant comme 50000, 50k ou 1,5M."
+    # Ajoutée pour ceux qui ont shwithdraw.cheque.withdraw.all, avec le mot qui demande tout son argent (« all » marche aussi).
+    ligne-tout: "&7Écrivez « tout » pour tout votre argent."
+    mot-tout: "tout"
+    champ-montant: "Montant de chaque chèque, en SHCoins"
+    champ-nombre: "Nombre de chèques"
+    valider: "&aFaire le chèque"
+    # Un bouton par montant choisi récemment (cheque.montants-recents de config.yml), que le joueur a de quoi refaire.
+    recent: "&bChèque de %montant%"
+    recent-infobulle: "&7Refaire tout de suite un chèque de &b%montant% SHCoins"
+    annuler: "&cAnnuler"
+  # Saisie refusée : la fenêtre revient avec ce texte en tête.
+  erreurs:
+    permission: "&cVous ne pouvez pas faire de chèque."
+    montant: "&cCe montant ne se lit pas. Écrivez par exemple 50000, 50k ou 1,5M."
+    nombre: "&cÉcrivez un nombre de chèques entre 1 et %max%."
+    min: "&cUn chèque fait au moins %min% SHCoins."
+    max: "&cUn chèque fait au plus %max% SHCoins."
+    pas-assez: "&cIl vous faut %cout% SHCoins, vous en avez %solde%."
+    tout-interdit: "&cÉcrivez le montant du chèque."
   # %type% et %unit% du message info pour un chèque
   info-type: 'chèque'
   info-unite: 'SHCoins'
@@ -41,6 +78,12 @@ bouteille:
   pas-assez-niveaux: '&7&l« &c&lSH &8&l» &7Vous n''avez pas assez d''EXP !'
   creation: '&7&l« &a&lSH &8&l» &7Experience mise en bouteille, &6-%taken-amount% EXP'
   encaissement: '&a+%received-amount% EXP &7(/exp)'
+  # Accroupi, un clic boit toute la pile tenue. %count% : nombre de bouteilles, %received-amount% : l'EXP reçue en tout.
+  encaissement-pile: '&7&l« &a&lSH &8&l» &a%count% &7bouteilles d''EXP bues &8• &a+%received-amount% EXP &7(/exp)'
+  # Barre d'action après une seule bouteille prise dans une pile (vide = rien).
+  astuce-pile: '&7Accroupi, un clic boit toute la pile'
+  # Le joueur atteindrait plus d'EXP que le jeu n'en compte : la bouteille reste en main.
+  trop: '&7&l« &c&lSH &8&l» &7Vous avez trop d''&cEXP &7pour en boire encore.'
   min: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas enchanter moins de &c%min-amount% EXP'
   max: '&7&l« &c&lSH &8&l» &7Vous ne pouvez pas enchanter plus de &c%max-amount% EXP'
   recu: '&7&l« &a&lSH &8&l» &7Vous avez reçu une bouteille d''EXP de &a%received-amount% EXP %note-amount%'

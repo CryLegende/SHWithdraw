@@ -16,9 +16,13 @@
 
 Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit. `/cheque` transforme des SHCoins en chèque, `/xpbottle` met de l'EXP en bouteille.
 
+Accroupi, un clic droit encaisse toute la pile tenue d'un coup, avec un seul message et le total. Les objets sortent de la main, relue à cet instant, avant que l'argent ou l'EXP soit donné ; si l'économie refuse, ils reviennent.
+
+`/cheque` sans montant ouvre la fenêtre « Faire un chèque » : le montant (`50000`, `50k`, `1,5M`), le nombre, et un bouton pour chacun des derniers montants choisis par le joueur (`cheque.montants-recents`), gardés avec ses données. Un client trop ancien pour les dialogues reçoit le rappel de la commande.
+
 `/exp` (et `/xp`) ouvre le menu de l'EXP du joueur, décrit dans `menus.yml` : son niveau et son EXP, la mise en bouteille par un dialogue (la bouteille contient exactement l'EXP demandée, les frais sont pris en plus : 1 000 EXP en bouteille coûtent 1 010 EXP à 1 %), toutes ses bouteilles bues d'un coup, et des boutons vers l'enchanteur, le tinkerer, l'hôtel des ventes, l'exp de network et une page « Gagner de l'EXP ». Avec des arguments (`give`, `set`, `take`, `show`, `reset`), `/exp` reste la commande d'EssentialsX ; après un `give`, chaque joueur qui a reçu de l'EXP voit la ligne `+X EXP (/exp)` : les récompenses qui donnent de l'EXP par `exp give` n'écrivent donc pas leur propre ligne.
 
-Un clic droit sur un coffre, un coffre piégé, un tonneau, un coffre de l'End, une boîte de Shulker, un entonnoir, un four… est pour le bloc, comme avec tout objet en main : le chèque ou la bouteille reste dans la main. Accroupi, il est encaissé. Rien ne change sur les autres blocs et en l'air.
+Un clic droit sur un coffre, un coffre piégé, un tonneau, un coffre de l'End, une boîte de Shulker, un entonnoir, un four… est pour le bloc, comme avec tout objet en main : le chèque ou la bouteille reste dans la main. Accroupi, la pile est encaissée. Rien ne change sur les autres blocs et en l'air.
 
 Les objets portent les clés NBT `bCashNote` et `bWithdrawXp` : les chèques et bouteilles déjà en circulation restent encaissables.
 
@@ -31,13 +35,14 @@ Utilisé sur : **Opale**.
 ## Dépendances
 
 - Obligatoires : `Vault`, `NBTAPI`
-- Optionnelles : `Essentials` (`/exp give|set|take|show|reset`), `SHLogs`, `PlaceholderAPI` (placeholders dans `menus.yml`), `ViaVersion` (version du client pour le dialogue)
+- Optionnelles : `Essentials` (`/exp give|set|take|show|reset`), `SHLogs`, `PlaceholderAPI` (placeholders dans `menus.yml`), `ViaVersion` (version du client pour les dialogues)
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
 | `/exp` | `/xp` | Menu de l'EXP du joueur. `/exp bouteille` : dialogue de mise en bouteille. Avec d'autres arguments : la commande `/exp` d'EssentialsX. | `shwithdraw.menu` |
+| `/cheque` | — | Fenêtre « Faire un chèque ». | `shwithdraw.cheque.withdraw` |
 | `/cheque <montant\|all> [nombre]` | — | Transforme des SHCoins en chèque. | `shwithdraw.cheque.withdraw` (`all` : `shwithdraw.cheque.withdraw.all`) |
 | `/xpbottle <xp\|all\|<niveaux>l> [nombre]` | — | Met de l'EXP en bouteille. | `shwithdraw.xpbottle.withdraw` (`all` : `shwithdraw.xpbottle.withdraw.all`) |
 | `/shwithdraw givecashnote <joueur> <montant> [nombre] [signataire]` | `/shwithdraw givenote` | Donne des chèques à un joueur. | `shwithdraw.admin.givecashnote` |

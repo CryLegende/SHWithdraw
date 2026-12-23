@@ -41,7 +41,10 @@ final class Dialogues implements Listener {
     static final String NAMESPACE = "shwithdraw";
     private static final String VALIDER = "valider";
     private static final String ANNULER = "annuler";
+    /** Bouton d'un choix tout fait : « choix0 », « choix1 »... Son numéro est rendu dans la valeur du même nom. */
+    static final String CHOIX = "choix";
     private static final int LARGEUR = 300;
+    private static final int LARGEUR_BOUTON = 200;
     private static final SecureRandom HASARD = new SecureRandom();
 
     /** Réponse du joueur, sur le fil principal ; valeurs vides si Annuler. */
@@ -52,11 +55,26 @@ final class Dialogues implements Listener {
     record Champ(String id, String libelle, String initial, int max) {
     }
 
-    /** Contenu : lignes (la première est le titre), erreur en tête (null : aucune), champs, boutons. */
-    record Ecran(List<String> lignes, String erreur, List<Champ> champs, String oui, String non) {
+    /** Un choix tout fait, proposé par son propre bouton sous « Valider ». */
+    record Choix(String libelle, String infobulle) {
     }
 
-    private record Attente(String saisie, String jeton, long expire, List<String> champs, Reponse reponse) {
+    /** Contenu : lignes (la première est le titre), erreur en tête (null : aucune), champs, boutons, choix tout faits. */
+    record Ecran(List<String> lignes, String erreur, List<Champ> champs, String oui, String non, List<Choix> choix) {
+        Ecran(List<String> lignes, String erreur, List<Champ> champs, String oui, String non) {
+            this(lignes, erreur, champs, oui, non, List.of());
+        }
+    }
+
+    private record Attente(String saisie, String jeton, long expire, List<String> champs, int choix, Reponse reponse) {
+        /** Numéro du choix de cette action, -1 si ce n'en est pas un de ce dialogue. */
+        int choix(String action) {
+            if (action.length() != CHOIX.length() + 1 || !action.startsWith(CHOIX)) {
+                return -1;
+            }
+            int n = action.charAt(CHOIX.length()) - '0';
+            return n >= 0 && n < choix ? n : -1;
+        }
     }
 
     private final SHWithdraw plugin;
@@ -88,7 +106,8 @@ final class Dialogues implements Listener {
         for (Champ c : ecran.champs()) {
             champs.add(c.id());
         }
-        Attente a = new Attente(saisie, HexFormat.of().formatHex(octets), System.nanoTime() + 600_000_000_000L, champs, reponse);
+        Attente a = new Attente(saisie, HexFormat.of().formatHex(octets), System.nanoTime() + 600_000_000_000L, champs,
+                Math.min(10, ecran.choix().size()), reponse);
         Dialog d;
         try {
             d = construire(a, ecran);
@@ -138,11 +157,24 @@ final class Dialogues implements Listener {
                 .body(corps)
                 .inputs(champs)
                 .build();
-        ActionButton oui = ActionButton.builder(MenuExp.LEGACY.deserialize(e.oui()))
-                .action(DialogAction.customClick(cle(a.saisie(), a.jeton(), VALIDER), null)).build();
         ActionButton non = ActionButton.builder(MenuExp.LEGACY.deserialize(e.non()))
                 .action(DialogAction.customClick(cle(a.saisie(), a.jeton(), ANNULER), null)).build();
-        return Dialog.create(f -> f.empty().base(base).type(DialogType.confirmation(oui, non)));
+        if (a.choix() == 0) {
+            ActionButton oui = ActionButton.builder(MenuExp.LEGACY.deserialize(e.oui()))
+                    .action(DialogAction.customClick(cle(a.saisie(), a.jeton(), VALIDER), null)).build();
+            return Dialog.create(f -> f.empty().base(base).type(DialogType.confirmation(oui, non)));
+        }
+        // le bouton principal d'abord, un choix par ligne, Annuler tout en bas (Échap fait pareil)
+        List<ActionButton> boutons = new ArrayList<>();
+        boutons.add(ActionButton.builder(MenuExp.LEGACY.deserialize(e.oui())).width(LARGEUR_BOUTON)
+                .action(DialogAction.customClick(cle(a.saisie(), a.jeton(), VALIDER), null)).build());
+        for (int i = 0; i < a.choix(); i++) {
+            Choix c = e.choix().get(i);
+            boutons.add(ActionButton.builder(MenuExp.LEGACY.deserialize(c.libelle())).width(LARGEUR_BOUTON)
+                    .tooltip(MenuExp.LEGACY.deserialize(c.infobulle()))
+                    .action(DialogAction.customClick(cle(a.saisie(), a.jeton(), CHOIX + i), null)).build());
+        }
+        return Dialog.create(f -> f.empty().base(base).type(DialogType.multiAction(boutons, non, 1)));
     }
 
     private static Key cle(String saisie, String jeton, String action) {
@@ -162,17 +194,21 @@ final class Dialogues implements Listener {
         }
         Player p = jeu.getPlayer();
         String[] parts = id.value().split("/", -1);
-        if (parts.length != 3 || parts[1].length() != 32 || !(VALIDER.equals(parts[2]) || ANNULER.equals(parts[2]))) {
+        if (parts.length != 3 || parts[1].length() != 32) {
             return;
         }
         Attente a = attentes.get(p.getUniqueId());
-        if (a == null || !a.saisie().equals(parts[0])
+        int choix = a == null ? -1 : a.choix(parts[2]);
+        if (a == null || !a.saisie().equals(parts[0]) || !(VALIDER.equals(parts[2]) || ANNULER.equals(parts[2]) || choix >= 0)
                 || !MessageDigest.isEqual(a.jeton().getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8))
                 || !attentes.remove(p.getUniqueId(), a)) {
             return;
         }
-        boolean valide = VALIDER.equals(parts[2]);
+        boolean valide = VALIDER.equals(parts[2]) || choix >= 0;
         Map<String, String> valeurs = new HashMap<>();
+        if (choix >= 0) {
+            valeurs.put(CHOIX, String.valueOf(choix));
+        }
         if (valide) {
             try {
                 DialogResponseView v = e.getDialogResponseView();

@@ -4,6 +4,7 @@ import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import net.milkbowl.vault.economy.Economy;
 import org.Cry_Legende.sHWithdraw.utils.ActionLog;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
@@ -45,11 +46,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
 
     private static final String BYPASS = "shwithdraw.bypass";
     private static final String ADMIN_PREFIX = "shwithdraw.admin.";
+    // Plus grand montant qui se lit : au-delà, l'écriture est une erreur
+    private static final long MONTANT_MAX = 1_000_000_000_000L;
     // Sous-commandes d'administration, dans l'ordre de la ligne d'usage
     private static final List<String> ADMIN_SUBCOMMANDS = List.of("givecashnote", "givecashnoteall", "givexpbottle",
         "givexpbottleall", "info", "reload");
@@ -57,16 +61,18 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     private static final Map<String, String> ADMIN_ALIASES = Map.of("givenote", "givecashnote", "givexpb", "givexpbottle",
         "givexpball", "givexpbottleall");
     // Valeurs de logs.<objet>.<clé> quand elles manquent dans config.yml
-    private static final Map<String, String> LOG_DEFAULTS = Map.of(
-        "cheque.fichier", "cheques",
-        "cheque.creation", "%player% -> crée %count% x chèque de %amount% SHCoins (%total% SHCoins retirés, taxe %tax% SHCoins)",
-        "cheque.encaissement", "%player% -> encaisse un chèque de %amount% SHCoins",
-        "cheque.don", "%sender% -> donne %count% x chèque de %amount% SHCoins à %player%",
-        "bouteille.fichier", "bouteilles-exp",
-        "bouteille.creation", "%player% -> crée %count% x bouteille d'EXP de %amount% EXP (%total% EXP retirés, taxe %tax% EXP)",
-        "bouteille.encaissement", "%player% -> utilise une bouteille d'EXP de %amount% EXP",
-        "bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%",
-        "bouteille.boire-tout", "%player% -> boit %count% bouteille(s) d'EXP d'un coup (%amount% EXP)");
+    private static final Map<String, String> LOG_DEFAULTS = Map.ofEntries(
+        Map.entry("cheque.fichier", "cheques"),
+        Map.entry("cheque.creation", "%player% -> crée %count% x chèque de %amount% SHCoins (%total% SHCoins retirés, taxe %tax% SHCoins)"),
+        Map.entry("cheque.encaissement", "%player% -> encaisse un chèque de %amount% SHCoins"),
+        Map.entry("cheque.encaissement-pile", "%player% -> encaisse %count% x chèque de %amount% SHCoins (%total% SHCoins)"),
+        Map.entry("cheque.don", "%sender% -> donne %count% x chèque de %amount% SHCoins à %player%"),
+        Map.entry("bouteille.fichier", "bouteilles-exp"),
+        Map.entry("bouteille.creation", "%player% -> crée %count% x bouteille d'EXP de %amount% EXP (%total% EXP retirés, taxe %tax% EXP)"),
+        Map.entry("bouteille.encaissement", "%player% -> utilise une bouteille d'EXP de %amount% EXP"),
+        Map.entry("bouteille.encaissement-pile", "%player% -> utilise %count% x bouteille d'EXP de %amount% EXP (%total% EXP)"),
+        Map.entry("bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%"),
+        Map.entry("bouteille.boire-tout", "%player% -> boit %count% bouteille(s) d'EXP d'un coup (%amount% EXP)"));
 
     private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque", "Fait par:");
     private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle", "Enchanteur:");
@@ -77,6 +83,9 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     private ConversionObjets conversion;
     private volatile YamlConfiguration messages;
     private volatile YamlConfiguration config = new YamlConfiguration();
+    // Derniers montants de chèque choisis par chaque joueur, proposés dans la fenêtre de /cheque
+    private MontantsRecents recents;
+    private int recentsMax;
     private boolean dropOnFloor;
     private boolean wholeAmounts;
     private boolean blockCrafts;
@@ -102,6 +111,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             return;
         }
         economy = provider.getProvider();
+        recents = new MontantsRecents(new NamespacedKey(this, "cheques_recents"));
         getServer().getPluginManager().registerEvents(this, this);
         for (String name : List.of("cheque", "xpbottle", "shwithdraw")) {
             getCommand(name).setExecutor(this);
@@ -194,6 +204,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         blockVillagers = config.getBoolean("bloquer-villageois", true);
         cash.load(config.getConfigurationSection("cheque"));
         xp.load(config.getConfigurationSection("bouteille"));
+        recentsMax = Math.max(0, Math.min(9, config.getInt("cheque.montants-recents", 3)));
         referenceBouteille = Math.max(1, config.getLong("menu.bouteille-exemple", 1000));
         sonClic = MenuExp.Son.lire(config.getConfigurationSection("menu.sons.clic"), "item.book.page_turn", 0.8f, 1f);
         sonErreur = MenuExp.Son.lire(config.getConfigurationSection("menu.sons.erreur"), "block.note_block.bass", 0.8f, 0.7f);
@@ -262,7 +273,11 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
         double balance = balance(type, player);
         if (args.length == 0) {
-            msg(player, type.id + ".aide", "%balance%", chiffre(type, balance));
+            if (type == cash && dialogues.possible(player)) {
+                ouvrirCheque(player, null, null, null);
+            } else {
+                msg(player, type.id + ".aide", "%balance%", chiffre(type, balance));
+            }
             return true;
         }
 
@@ -297,40 +312,51 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             }
             amount = xpAtLevel(player.getLevel()) - xpAtLevel(player.getLevel() - levels);
         } else {
+            // mêmes écritures que dans la fenêtre (50k, 1,5M, 500.000)
+            Long points = type == xp || wholeAmounts ? Nombres.points(raw, MONTANT_MAX) : null;
             try {
-                amount = Double.parseDouble(raw.replace(',', '.'));
+                amount = points != null ? points : Double.parseDouble(raw.replace(',', '.'));
             } catch (NumberFormatException e) {
                 msg(player, "pas-un-nombre", "%amount%", args[0]);
                 return true;
             }
         }
-        if (type == xp || wholeAmounts) {
-            amount = Math.floor(amount);
+        if (create(player, type, amount, count) && type == cash && !raw.equals("all")) {
+            recents.noter(player, amount, recentsMax);
         }
+        return true;
+    }
 
+    /**
+     * Retire l'argent ou l'EXP puis donne les objets, après toutes les vérifications ; un refus est dit au joueur et rien ne
+     * bouge. Vrai si c'est fait.
+     */
+    private boolean create(Player player, NoteType type, double wanted, int count) {
+        double amount = type == xp || wholeAmounts ? Math.floor(wanted) : wanted;
+        double balance = balance(type, player);
         boolean bypass = player.hasPermission(BYPASS);
         if (amount <= 0 || (!bypass && amount < type.min)) {
             msg(player, type.id + ".min", "%min-amount%", chiffre(type, type.min));
-            return true;
+            return false;
         }
         if (!bypass && amount > type.max) {
             msg(player, type.id + ".max", "%max-amount%", chiffre(type, type.max));
-            return true;
+            return false;
         }
         double total = amount * count;
         if (balance < total) {
             msg(player, type.id + ".pas-assez", "%balance%", chiffre(type, balance), "%taken-amount%", chiffre(type, total));
-            return true;
+            return false;
         }
         if (!dropOnFloor && player.getInventory().firstEmpty() == -1) {
             msg(player, "inventaire-plein");
-            return true;
+            return false;
         }
 
         if (type == cash) {
             if (!economy.withdrawPlayer(player, total).transactionSuccess()) {
                 msg(player, "cheque.echec");
-                return true;
+                return false;
             }
         } else {
             setTotalXp(player, totalXp(player) - (int) total);
@@ -347,6 +373,114 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         msg(player, type.id + ".creation", "%taken-amount%", chiffre(type, total), "%balance%", chiffre(type, balance(type, player)));
         sound(player, type.soundCreate, type.soundCreateVolume, type.soundCreatePitch);
         return true;
+    }
+
+    // ------------------------------------------------------------------ fenêtre de /cheque
+
+    /**
+     * Fenêtre « Faire un chèque » : le montant, le nombre, et un bouton par montant choisi récemment (de quoi le refaire d'un
+     * clic). Erreur et valeurs déjà écrites quand elle revient après une saisie refusée.
+     */
+    private void ouvrirCheque(Player player, String erreur, String montant, String nombre) {
+        boolean bypass = player.hasPermission(BYPASS);
+        double taxe = bypass ? 0 : cash.taxPercent;
+        String[] remplacements = {
+            "%solde%", Nombres.montant(economy.getBalance(player)),
+            "%taxe%", Nombres.montant(taxe)};
+        List<String> lignes = new ArrayList<>();
+        for (String l : lignes(taxe > 0 ? "cheque.dialogue.lignes" : "cheque.dialogue.lignes-sans-frais")) {
+            lignes.add(remplacer(l, remplacements));
+        }
+        if (player.hasPermission(cash.permission + ".withdraw.all")) {
+            String tout = text("cheque.dialogue.ligne-tout");
+            if (!tout.isEmpty()) {
+                lignes.add(remplacer(tout, remplacements));
+            }
+        }
+        List<Long> proposes = new ArrayList<>();
+        List<Dialogues.Choix> choix = new ArrayList<>();
+        for (long m : recents.lire(player)) {
+            // seulement ce que le joueur peut refaire tout de suite
+            if (proposes.size() < recentsMax && refusCheque(player, m, 1) == null) {
+                proposes.add(m);
+                choix.add(new Dialogues.Choix(remplacer(text("cheque.dialogue.recent"), "%montant%", Nombres.entier(m)),
+                    remplacer(text("cheque.dialogue.recent-infobulle"), "%montant%", Nombres.entier(m))));
+            }
+        }
+        Dialogues.Ecran ecran = new Dialogues.Ecran(lignes, erreur,
+            List.of(new Dialogues.Champ("montant", text("cheque.dialogue.champ-montant"), montant == null ? "" : montant, 24),
+                new Dialogues.Champ("nombre", text("cheque.dialogue.champ-nombre"), nombre == null ? "1" : nombre, 4)),
+            text("cheque.dialogue.valider"), text("cheque.dialogue.annuler"), choix);
+        dialogues.montrer(player, "cheque", ecran, (q, valide, v) -> {
+            if (!valide) {
+                dialogues.fermer(q);
+                return;
+            }
+            String choisi = v.get(Dialogues.CHOIX);
+            String texteMontant = choisi == null ? v.getOrDefault("montant", "").trim() : Nombres.entier(proposes.get(Integer.parseInt(choisi)));
+            String texteNombre = v.getOrDefault("nombre", "").trim();
+            String refus = chequeDepuisDialogue(q, texteMontant, texteNombre.isEmpty() ? "1" : texteNombre);
+            if (refus != null) {
+                sonErreur.jouer(q);
+                ouvrirCheque(q, refus, texteMontant, texteNombre);
+                return;
+            }
+            dialogues.fermer(q);
+        });
+    }
+
+    /** Les chèques demandés dans la fenêtre. Rend null si c'est fait, sinon le texte de l'erreur à y montrer. */
+    private String chequeDepuisDialogue(Player player, String montant, String nombreTexte) {
+        if (!player.hasPermission(cash.permission + ".withdraw")) {
+            return text("cheque.erreurs.permission");
+        }
+        Integer count = Nombres.compte(nombreTexte);
+        if (count == null || count > cash.maxPerCommand) {
+            return remplacer(text("cheque.erreurs.nombre"), "%max%", String.valueOf(cash.maxPerCommand));
+        }
+        boolean tout = montant.equalsIgnoreCase(text("cheque.dialogue.mot-tout")) || montant.equalsIgnoreCase("all");
+        double amount;
+        if (tout) {
+            if (!player.hasPermission(cash.permission + ".withdraw.all")) {
+                return text("cheque.erreurs.tout-interdit");
+            }
+            amount = economy.getBalance(player) / count;
+            amount = wholeAmounts ? Math.floor(amount) : amount;
+        } else {
+            Long points = Nombres.points(montant, MONTANT_MAX);
+            if (points == null) {
+                return text("cheque.erreurs.montant");
+            }
+            amount = points;
+        }
+        String refus = refusCheque(player, amount, count);
+        if (refus != null) {
+            return refus;
+        }
+        // même chemin que la commande : tout y est revérifié
+        if (create(player, cash, amount, count) && !tout) {
+            recents.noter(player, amount, recentsMax);
+        }
+        return null;
+    }
+
+    /** Pourquoi ces chèques ne peuvent pas être faits maintenant (texte pour la fenêtre), ou null. */
+    private String refusCheque(Player player, double amount, int count) {
+        boolean bypass = player.hasPermission(BYPASS);
+        if (amount <= 0 || (!bypass && amount < cash.min)) {
+            return remplacer(text("cheque.erreurs.min"), "%min%", Nombres.montant(cash.min));
+        }
+        if (!bypass && amount > cash.max) {
+            return remplacer(text("cheque.erreurs.max"), "%max%", Nombres.montant(cash.max));
+        }
+        double balance = economy.getBalance(player);
+        if (amount * count > balance) {
+            return remplacer(text("cheque.erreurs.pas-assez"), "%cout%", Nombres.montant(amount * count), "%solde%", Nombres.montant(balance));
+        }
+        if (!dropOnFloor && player.getInventory().firstEmpty() == -1) {
+            return text("exp.erreurs.inventaire-plein");
+        }
+        return null;
     }
 
     @Override
@@ -478,8 +612,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
-        ItemStack item = event.getItem();
-        NoteType type = typeOf(item);
+        NoteType type = typeOf(event.getItem());
         if (type == null) {
             return;
         }
@@ -499,36 +632,81 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
         Bukkit.getScheduler().runTaskLater(this, () -> redeemDelay.remove(uuid), 4L);
 
-        double value = type.read(item);
-        EquipmentSlot hand = event.getHand() == null ? EquipmentSlot.HAND : event.getHand();
-        ItemStack single = item.asOne();
-        // On retire l'objet avant de créditer : impossible d'encaisser deux fois le même
-        if (item.getAmount() > 1) {
-            item.setAmount(item.getAmount() - 1);
-            player.getInventory().setItem(hand, item);
-        } else {
-            player.getInventory().setItem(hand, null);
-        }
+        redeem(player, type, event.getHand() == null ? EquipmentSlot.HAND : event.getHand());
+    }
 
-        if (type == xp && !xp.autoCollect) {
+    /**
+     * Encaisse l'objet tenu : un seul, ou toute la pile si le joueur est accroupi. La main est relue ici, et les objets en
+     * sortent avant que l'argent ou l'EXP soit donné : impossible d'encaisser deux fois le même.
+     */
+    private void redeem(Player player, NoteType type, EquipmentSlot hand) {
+        ItemStack held = player.getInventory().getItem(hand);
+        if (held == null || typeOf(held) != type) {
+            // un autre plugin a changé la main pendant ce même clic
+            return;
+        }
+        double value = type.read(held);
+        boolean thrown = type == xp && !xp.autoCollect;
+        int count = player.isSneaking() && !thrown ? held.getAmount() : 1;
+        if (type == xp && !thrown && (int) value > 0) {
+            // le jeu compte l'EXP totale sur un entier : au-delà, elle serait perdue
+            count = (int) Math.min(count, (Integer.MAX_VALUE - (long) totalXp(player)) / (int) value);
+            if (count < 1) {
+                msg(player, "bouteille.trop");
+                return;
+            }
+        }
+        ItemStack taken = held.asQuantity(count);
+        int left = held.getAmount() - count;
+        player.getInventory().setItem(hand, left > 0 ? held.asQuantity(left) : null);
+
+        if (thrown) {
             // Bouteille lancée : l'EXP est fixée à l'impact (onBottle)
             ThrownExpBottle bottle = player.launchProjectile(ThrownExpBottle.class);
-            bottle.setItem(single);
+            bottle.setItem(taken);
             log(type, "encaissement", "%player%", player.getName(), "%amount%", type.format(value));
             return;
         }
+        double received;
         if (type == cash) {
-            if (economy.depositPlayer(player, value).transactionSuccess()) {
-                log(type, "encaissement", "%player%", player.getName(), "%amount%", type.format(value));
+            received = Nombres.total(value, count);
+            if (!deposit(player, received)) {
+                // l'économie a refusé : rien n'est payé, les chèques reviennent
+                give(player, taken);
+                msg(player, "cheque.echec");
+                return;
             }
         } else {
-            setTotalXp(player, totalXp(player) + (int) value);
-            log(type, "encaissement", "%player%", player.getName(), "%amount%", type.format(value));
+            // une bouteille donne la partie entière de sa valeur : c'est elle qu'on annonce
+            received = (double) (int) value * count;
+            setTotalXp(player, totalXp(player) + (int) received);
         }
-        // une bouteille donne la partie entière de sa valeur : c'est elle qu'on annonce
-        msg(player, type.id + ".encaissement", "%received-amount%", chiffre(type, type == xp ? (int) value : value),
-            "%balance%", chiffre(type, balance(type, player)));
+        boolean pile = count > 1;
+        log(type, pile ? "encaissement-pile" : "encaissement", "%player%", player.getName(), "%amount%", type.format(value),
+            "%count%", String.valueOf(count), "%total%", type.format(received));
+        msg(player, type.id + (pile ? ".encaissement-pile" : ".encaissement"), "%received-amount%", chiffre(type, received),
+            "%count%", Nombres.entier(count), "%balance%", chiffre(type, balance(type, player)));
+        if (!pile && left > 0) {
+            String astuce = text(type.id + ".astuce-pile");
+            if (!astuce.isEmpty()) {
+                player.sendActionBar(MenuExp.LEGACY.deserialize(astuce));
+            }
+        }
         sound(player, type.soundRedeem, type.soundRedeemVolume, type.soundRedeemPitch);
+    }
+
+    /** Verse l'argent ; faux si l'économie l'a refusé (rien n'est arrivé). */
+    private boolean deposit(Player player, double amount) {
+        double before = economy.getBalance(player);
+        try {
+            return economy.depositPlayer(player, amount).transactionSuccess();
+        } catch (RuntimeException e) {
+            // l'économie a levé une erreur : le solde dit si l'argent est arrivé
+            boolean paid = economy.getBalance(player) >= before + amount - 0.005;
+            getLogger().log(Level.SEVERE, "Encaissement d'un chèque de " + player.getName() + " en erreur ("
+                + (paid ? "versé quand même" : "non versé, chèque rendu") + ")", e);
+            return paid;
+        }
     }
 
     /**
