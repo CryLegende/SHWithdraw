@@ -6,6 +6,8 @@
 # Un chèque ou une bouteille d'un autre format (ou fabriqué avec d'anciens réglages) est remplacé par l'objet que donnent les
 # réglages ci-dessous, à valeur et signataire identiques : à la connexion, à l'ouverture d'un conteneur, au ramassage et
 # régulièrement. Changer le nom ou le lore met donc à jour les objets déjà en jeu.
+# Un clic droit sur un coffre, un tonneau, un four ou un autre bloc à inventaire ouvre le bloc et garde le chèque ou la
+# bouteille ; accroupi, il est encaissé.
 # Les messages sont dans messages.yml.
 #
 # Commandes :

@@ -18,6 +18,8 @@ Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit. `/cheque` 
 
 `/exp` (et `/xp`) ouvre le menu de l'EXP du joueur, décrit dans `menus.yml` : son niveau et son EXP, la mise en bouteille par un dialogue (la bouteille contient exactement l'EXP demandée, les frais sont pris en plus : 1 000 EXP en bouteille coûtent 1 010 EXP à 1 %), toutes ses bouteilles bues d'un coup, et des boutons vers l'enchanteur, le tinkerer, l'hôtel des ventes, l'exp de network et une page « Gagner de l'EXP ». Avec des arguments (`give`, `set`, `take`, `show`, `reset`), `/exp` reste la commande d'EssentialsX ; après un `give`, chaque joueur qui a reçu de l'EXP voit la ligne `+X EXP (/exp)` : les récompenses qui donnent de l'EXP par `exp give` n'écrivent donc pas leur propre ligne.
 
+Un clic droit sur un coffre, un coffre piégé, un tonneau, un coffre de l'End, une boîte de Shulker, un entonnoir, un four… est pour le bloc, comme avec tout objet en main : le chèque ou la bouteille reste dans la main. Accroupi, il est encaissé. Rien ne change sur les autres blocs et en l'air.
+
 Les objets portent les clés NBT `bCashNote` et `bWithdrawXp` : les chèques et bouteilles déjà en circulation restent encaissables.
 
 Un chèque ou une bouteille d'un autre format (Solidité cachée, modèle d'objet, présentation différente) est remplacé par l'objet actuel, avec la même valeur stockée, le même signataire, la même quantité et la même case : à la connexion (inventaire et coffre de l'End), à l'ouverture d'un conteneur ou du coffre de l'End, au ramassage, à la fermeture d'un inventaire et lors d'un tour régulier des joueurs en ligne. La valeur n'est jamais recalculée : l'encaissement donne exactement ce qu'il donnait, et les deux formats ne restent pas côte à côte sans s'empiler.

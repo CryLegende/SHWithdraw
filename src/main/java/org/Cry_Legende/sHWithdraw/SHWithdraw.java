@@ -4,7 +4,11 @@ import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import net.milkbowl.vault.economy.Economy;
 import org.Cry_Legende.sHWithdraw.utils.ActionLog;
 import org.bukkit.Bukkit;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.block.Crafter;
+import org.bukkit.block.EnderChest;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -13,6 +17,7 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.ThrownExpBottle;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -478,8 +483,12 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (type == null) {
             return;
         }
-        event.setCancelled(true);
         Player player = event.getPlayer();
+        if (forContainer(event)) {
+            event.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        event.setCancelled(true);
         if (!player.hasPermission(type.permission + ".redeem")) {
             msg(player, "pas-de-permission");
             return;
@@ -520,6 +529,19 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         msg(player, type.id + ".encaissement", "%received-amount%", chiffre(type, type == xp ? (int) value : value),
             "%balance%", chiffre(type, balance(type, player)));
         sound(player, type.soundRedeem, type.soundRedeemVolume, type.soundRedeemPitch);
+    }
+
+    /**
+     * Coffre, tonneau, four, entonnoir, boîte de Shulker, coffre de l'End… sans s'accroupir : comme avec tout autre objet
+     * en main, le clic est pour le bloc.
+     */
+    private static boolean forContainer(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (block == null || event.getPlayer().isSneaking()) {
+            return false;
+        }
+        BlockState state = block.getState(false);
+        return state instanceof Container || state instanceof EnderChest;
     }
 
     /**
