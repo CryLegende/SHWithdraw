@@ -391,12 +391,8 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         for (String l : lignes(taxe > 0 ? "cheque.dialogue.lignes" : "cheque.dialogue.lignes-sans-frais")) {
             lignes.add(remplacer(l, remplacements));
         }
-        if (player.hasPermission(cash.permission + ".withdraw.all")) {
-            String tout = text("cheque.dialogue.ligne-tout");
-            if (!tout.isEmpty()) {
-                lignes.add(remplacer(tout, remplacements));
-            }
-        }
+        // ceux qui peuvent mettre tout leur argent en chèque le lisent dans le nom du champ
+        String champ = player.hasPermission(cash.permission + ".withdraw.all") ? "champ-montant-tout" : "champ-montant";
         List<Long> proposes = new ArrayList<>();
         List<Dialogues.Choix> choix = new ArrayList<>();
         for (long m : recents.lire(player)) {
@@ -408,7 +404,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             }
         }
         Dialogues.Ecran ecran = new Dialogues.Ecran(lignes, erreur,
-            List.of(new Dialogues.Champ("montant", text("cheque.dialogue.champ-montant"), montant == null ? "" : montant, 24),
+            List.of(new Dialogues.Champ("montant", text("cheque.dialogue." + champ), montant == null ? "" : montant, 24),
                 new Dialogues.Champ("nombre", text("cheque.dialogue.champ-nombre"), nombre == null ? "1" : nombre, 4)),
             text("cheque.dialogue.valider"), text("cheque.dialogue.annuler"), choix);
         dialogues.montrer(player, "cheque", ecran, (q, valide, v) -> {

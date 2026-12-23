@@ -41,19 +41,18 @@ cheque:
     lignes:
       - "&7&l« &b&lSkyHand &8&l»"
       - "&fFaire un chèque"
-      - "&7Vous avez &a%solde% SHCoins&7. Un chèque est un objet à donner ou à vendre."
-      - "&e%taxe% % &7de frais sont retirés de sa valeur."
-      - "&7Écrivez le montant comme 50000, 50k ou 1,5M."
+      - "&7Vous avez &a%solde% SHCoins&7."
+      - "&7Un chèque se donne ou se vend, &e%taxe% % &7de frais."
     # Sans frais (shwithdraw.bypass ou cheque.taxe à 0).
     lignes-sans-frais:
       - "&7&l« &b&lSkyHand &8&l»"
       - "&fFaire un chèque"
-      - "&7Vous avez &a%solde% SHCoins&7. Un chèque est un objet à donner ou à vendre."
-      - "&7Écrivez le montant comme 50000, 50k ou 1,5M."
-    # Ajoutée pour ceux qui ont shwithdraw.cheque.withdraw.all, avec le mot qui demande tout son argent (« all » marche aussi).
-    ligne-tout: "&7Écrivez « tout » pour tout votre argent."
+      - "&7Vous avez &a%solde% SHCoins&7."
+      - "&7Un chèque se donne ou se vend."
+    champ-montant: "Montant de chaque chèque (50000, 50k ou 1,5M)"
+    # Pour ceux qui ont shwithdraw.cheque.withdraw.all, et le mot qui demande tout son argent (« all » marche aussi).
+    champ-montant-tout: "Montant de chaque chèque (50000, 50k ou « tout »)"
     mot-tout: "tout"
-    champ-montant: "Montant de chaque chèque, en SHCoins"
     champ-nombre: "Nombre de chèques"
     valider: "&aFaire le chèque"
     # Un bouton par montant choisi récemment (cheque.montants-recents de config.yml), que le joueur a de quoi refaire.
