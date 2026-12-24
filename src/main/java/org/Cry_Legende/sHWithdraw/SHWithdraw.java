@@ -358,10 +358,13 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         } else {
             setTotalXp(player, totalXp(player) - (int) total);
         }
+        give(player, notes);
+        if (type == cash) {
+            enregistrer(player);
+        }
         if (tax > 0) {
             msg(player, type.id + ".taxe", "%tax%", chiffre(type, tax * count));
         }
-        give(player, notes);
         log(type, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
             "%amount%", type.format(amount - tax), "%total%", type.format(total), "%tax%", type.format(tax * count));
         msg(player, type.id + ".creation", "%taken-amount%", chiffre(type, total), "%balance%", chiffre(type, balance(type, player)));
@@ -675,6 +678,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
                 msg(player, "cheque.echec");
                 return;
             }
+            enregistrer(player);
         } else {
             // une bouteille donne la partie entière de sa valeur : c'est elle qu'on annonce
             received = (double) (int) value * count;
@@ -828,6 +832,15 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
 
     private void give(Player player, ItemStack item) {
         Dons.donner(player, item);
+    }
+
+    /**
+     * Écrit tout de suite l'inventaire du joueur, que le serveur n'enregistre sinon que toutes les quelques minutes. L'argent est
+     * déjà écrit par l'économie : sans cela, un serveur coupé net rendrait un chèque encaissé, ou perdrait un chèque payé. L'EXP
+     * est dans le même fichier que l'inventaire, une bouteille n'en a pas besoin.
+     */
+    private static void enregistrer(Player player) {
+        player.saveData();
     }
 
     private void sound(Player player, String sound, float volume, float pitch) {
