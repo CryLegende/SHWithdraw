@@ -156,12 +156,10 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (!file.exists()) {
             saveResource("menus.yml", false);
         }
-        YamlConfiguration menus = new YamlConfiguration();
         try {
-            menus.load(file);
-            return menus;
+            return FichierConfig.lire(file.toPath());
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning("menus.yml illisible, menu du jar utilisé : " + e.getMessage());
+            getLogger().warning("menus.yml illisible, menu du jar utilisé : " + ReloadException.detail(e));
             return fromJar("menus.yml");
         }
     }
@@ -174,7 +172,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         try {
             return FichierConfig.charger(this, name);
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning(name + " illisible, valeurs du jar utilisées : " + e.getMessage());
+            getLogger().warning(name + " illisible, valeurs du jar utilisées : " + ReloadException.detail(e));
             return fromJar(name);
         }
     }
@@ -244,7 +242,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         try {
             return FichierConfig.charger(this, name);
         } catch (IOException | InvalidConfigurationException e) {
-            throw new ReloadException(name, 0, String.valueOf(e.getMessage()));
+            throw new ReloadException(name, e);
         }
     }
 

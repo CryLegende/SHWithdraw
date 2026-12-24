@@ -1,56 +1,47 @@
 package org.Cry_Legende.sHWithdraw;
 
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.yaml.snakeyaml.error.MarkedYAMLException;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Fichier YAML illisible pendant un reload : nom du fichier, ligne et problème, sans rien appliquer.
+ * Fichier YAML illisible pendant un reload : nom du fichier, ligne et problème en français, sans rien appliquer.
  */
 final class ReloadException extends Exception {
 
+    private static final Pattern LIGNE = Pattern.compile("ligne (\\d+) : (.*)", Pattern.DOTALL);
+
     private final String file;
-    private final int line;
+    private final String line;
     private final String problem;
 
-    ReloadException(String file, int line, String problem) {
-        super(file + (line > 0 ? " ligne " + line : "") + " : " + problem);
+    ReloadException(String file, Exception error) {
+        super(file + " : " + detail(error), error);
+        Matcher m = LIGNE.matcher(detail(error));
+        boolean found = m.matches();
         this.file = file;
-        this.line = line;
-        this.problem = problem;
+        this.line = found ? m.group(1) : "?";
+        this.problem = found ? m.group(2) : detail(error);
     }
 
     /** Lit un fichier YAML sans rien appliquer. Fichier absent : configuration vide. */
     static YamlConfiguration read(File file) throws ReloadException {
-        YamlConfiguration parsed = new YamlConfiguration();
-        if (!file.isFile()) {
-            return parsed;
-        }
         try {
-            parsed.load(file);
-        } catch (InvalidConfigurationException e) {
-            throw of(file.getName(), e);
-        } catch (IOException e) {
-            throw new ReloadException(file.getName(), 0, String.valueOf(e.getMessage()));
+            return FichierConfig.lire(file.toPath());
+        } catch (IOException | InvalidConfigurationException e) {
+            throw new ReloadException(file.getName(), e);
         }
-        return parsed;
     }
 
-    /** Cherche dans la chaîne des causes l'erreur de SnakeYAML qui porte la ligne fautive. */
-    private static ReloadException of(String file, Throwable error) {
-        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof MarkedYAMLException marked) {
-                int line = marked.getProblemMark() != null ? marked.getProblemMark().getLine() + 1 : 0;
-                String problem = marked.getProblem() != null ? marked.getProblem() : "syntaxe invalide";
-                return new ReloadException(file, line, problem);
-            }
-        }
-        String text = error.getMessage();
-        String first = text == null ? "syntaxe invalide" : text.lines().findFirst().orElse("syntaxe invalide");
-        return new ReloadException(file, 0, first);
+    /** « ligne 12 : un guillemet ouvert et jamais refermé », sans le nom du fichier que la phrase donne déjà. */
+    static String detail(Exception error) {
+        Throwable clear = error instanceof InvalidConfigurationException && error.getCause() != null ? error.getCause() : error;
+        return clear.getMessage() == null ? clear.getClass().getSimpleName() : clear.getMessage();
     }
 
     String file() {
@@ -58,7 +49,7 @@ final class ReloadException extends Exception {
     }
 
     String line() {
-        return line > 0 ? String.valueOf(line) : "?";
+        return line;
     }
 
     String problem() {
