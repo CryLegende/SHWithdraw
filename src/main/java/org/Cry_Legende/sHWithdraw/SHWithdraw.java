@@ -359,6 +359,10 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             return false;
         }
 
+        // La taxe est retirée de la valeur de l'objet, pas du solde
+        double tax = bypass ? 0 : amount * type.taxPercent / 100;
+        // Les objets sont fabriqués avant tout retrait : s'ils ne peuvent pas l'être, le joueur n'a rien payé
+        ItemStack notes = type.create(amount - tax, count, player.getName());
         if (type == cash) {
             if (!economy.withdrawPlayer(player, total).transactionSuccess()) {
                 msg(player, "cheque.echec");
@@ -367,13 +371,10 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         } else {
             setTotalXp(player, totalXp(player) - (int) total);
         }
-
-        // La taxe est retirée de la valeur de l'objet, pas du solde
-        double tax = bypass ? 0 : amount * type.taxPercent / 100;
         if (tax > 0) {
             msg(player, type.id + ".taxe", "%tax%", chiffre(type, tax * count));
         }
-        give(player, type.create(amount - tax, count, player.getName()));
+        give(player, notes);
         log(type, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
             "%amount%", type.format(amount - tax), "%total%", type.format(total), "%tax%", type.format(tax * count));
         msg(player, type.id + ".creation", "%taken-amount%", chiffre(type, total), "%balance%", chiffre(type, balance(type, player)));
@@ -1063,8 +1064,9 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (!dropOnFloor && player.getInventory().firstEmpty() == -1) {
             return text("exp.erreurs.inventaire-plein");
         }
+        ItemStack bottles = xp.create(net, count, player.getName());
         setTotalXp(player, (int) (total - cost));
-        give(player, xp.create(net, count, player.getName()));
+        give(player, bottles);
         log(xp, "creation", "%player%", player.getName(), "%count%", String.valueOf(count),
             "%amount%", xp.format(net), "%total%", xp.format(cost), "%tax%", xp.format(fee * count));
         String frais = fee > 0 ? remplacer(text("exp.frais"), "%tax%", Nombres.entier(fee * count)) : "";
