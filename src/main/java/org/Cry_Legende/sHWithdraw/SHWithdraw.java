@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHWithdraw;
 
+import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import net.milkbowl.vault.economy.Economy;
 import org.Cry_Legende.sHWithdraw.utils.ActionLog;
@@ -31,6 +32,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.entity.ExpBottleEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -744,6 +746,14 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             && (typeOf(merchant.getItem(0)) != null || typeOf(merchant.getItem(1)) != null)) {
             event.setCancelled(true);
             msg(event.getPlayer(), "craft-bloque");
+        }
+    }
+
+    /** Table de cartographie : un chèque y agrandirait une carte comme une simple feuille de papier. */
+    @EventHandler
+    public void onPrepareMap(PrepareResultEvent event) {
+        if (blockCrafts && event.getInventory().getType() == InventoryType.CARTOGRAPHY && containsNote(event.getInventory().getContents())) {
+            event.setResult(null);
         }
     }
 
