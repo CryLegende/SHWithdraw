@@ -3,6 +3,11 @@ package org.Cry_Legende.sHWithdraw;
 import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import net.milkbowl.vault.economy.Economy;
 import org.Cry_Legende.sHWithdraw.utils.ActionLog;
+import org.Cry_Legende.socle.ConversionObjets;
+import org.Cry_Legende.socle.DialogBlindness;
+import org.Cry_Legende.socle.Dons;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
@@ -103,6 +108,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         loadSettings();
         RegisteredServiceProvider<Economy> provider = getServer().getServicesManager().getRegistration(Economy.class);
         if (provider == null) {
