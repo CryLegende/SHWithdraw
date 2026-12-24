@@ -12,6 +12,11 @@ softdepend:
   - SHLogs
   - PlaceholderAPI
   - ViaVersion
+# Démarré avant eux, donc arrêté après : les box et les lucky blocks encore ouverts donnent leur lot pendant leur arrêt, et ce
+# lot est parfois un chèque ou une bouteille d'EXP (shwithdraw give…).
+loadbefore:
+  - SHCrates
+  - SHLuckyBlocks
 
 commands:
   cheque:
