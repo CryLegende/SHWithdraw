@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHWithdraw;
 
-import me.clip.placeholderapi.PlaceholderAPI;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.entity.Player;
 
 /** Seule classe qui touche à PlaceholderAPI : jamais chargée sans lui. */
@@ -10,6 +10,6 @@ final class LienPapi {
     }
 
     static String remplir(Player p, String texte) {
-        return PlaceholderAPI.setPlaceholders(p, texte);
+        return Variables.remplacer(p, texte);
     }
 }
