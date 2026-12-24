@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -126,7 +127,7 @@ final class MenuExp implements Listener {
         Inventory inv = ecran.inventaire;
         inv.clear();
         ecran.actions.clear();
-        Material vitre = Material.matchMaterial(menus.getString("bordure", "BLACK_STAINED_GLASS_PANE"));
+        Material vitre = NomsJeu.materiau(menus.getString("bordure", "BLACK_STAINED_GLASS_PANE"), plugin.getLogger(), "menus.yml bordure");
         if (vitre != null && vitre.isItem() && vitre != Material.AIR) {
             ItemStack pane = new ItemStack(vitre);
             ItemMeta m = pane.getItemMeta();
@@ -230,7 +231,7 @@ final class MenuExp implements Listener {
             sm.setPlayerProfile(p.getPlayerProfile());
             it.setItemMeta(sm);
         } else {
-            Material m = Material.matchMaterial(icone);
+            Material m = NomsJeu.materiau(icone, plugin.getLogger(), "menus.yml " + o.getCurrentPath() + ".icone");
             it = new ItemStack(m != null && m.isItem() && m != Material.AIR ? m : Material.PAPER);
         }
         ItemMeta m = it.getItemMeta();

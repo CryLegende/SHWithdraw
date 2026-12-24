@@ -9,6 +9,7 @@ import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.socle.FichierConfig;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -65,22 +66,9 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     // Anciens noms acceptés
     private static final Map<String, String> ADMIN_ALIASES = Map.of("givenote", "givecashnote", "givexpb", "givexpbottle",
         "givexpball", "givexpbottleall");
-    // Valeurs de logs.<objet>.<clé> quand elles manquent dans config.yml
-    private static final Map<String, String> LOG_DEFAULTS = Map.ofEntries(
-        Map.entry("cheque.fichier", "cheques"),
-        Map.entry("cheque.creation", "%player% -> crée %count% x chèque de %amount% SHCoins (%total% SHCoins retirés, taxe %tax% SHCoins)"),
-        Map.entry("cheque.encaissement", "%player% -> encaisse un chèque de %amount% SHCoins"),
-        Map.entry("cheque.encaissement-pile", "%player% -> encaisse %count% x chèque de %amount% SHCoins (%total% SHCoins)"),
-        Map.entry("cheque.don", "%sender% -> donne %count% x chèque de %amount% SHCoins à %player%"),
-        Map.entry("bouteille.fichier", "bouteilles-exp"),
-        Map.entry("bouteille.creation", "%player% -> crée %count% x bouteille d'EXP de %amount% EXP (%total% EXP retirés, taxe %tax% EXP)"),
-        Map.entry("bouteille.encaissement", "%player% -> utilise une bouteille d'EXP de %amount% EXP"),
-        Map.entry("bouteille.encaissement-pile", "%player% -> utilise %count% x bouteille d'EXP de %amount% EXP (%total% EXP)"),
-        Map.entry("bouteille.don", "%sender% -> donne %count% x bouteille d'EXP de %amount% EXP à %player%"),
-        Map.entry("bouteille.boire-tout", "%player% -> boit %count% bouteille(s) d'EXP d'un coup (%amount% EXP)"));
 
-    private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque", "Fait par:");
-    private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle", "Enchanteur:");
+    private final NoteType cash = new NoteType("cheque", "shwithdraw.cheque", "Fait par:", Material.PAPER);
+    private final NoteType xp = new NoteType("bouteille", "shwithdraw.xpbottle", "Enchanteur:", Material.EXPERIENCE_BOTTLE);
     // Le clic droit arrive parfois deux fois (main + seconde main) : un encaissement par clic. Les clics arrivent sur
     // plusieurs fils (régions) : ensemble partagé sûr.
     private final Set<UUID> redeemDelay = ConcurrentHashMap.newKeySet();
@@ -169,17 +157,11 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         YamlConfiguration menus = new YamlConfiguration();
         try {
             menus.load(file);
+            return menus;
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().warning("menus.yml illisible, menu du jar utilisé : " + e.getMessage());
-            try (InputStream in = getResource("menus.yml")) {
-                if (in != null) {
-                    menus = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-                }
-            } catch (IOException jar) {
-                getLogger().warning("menus.yml du jar illisible : " + jar.getMessage());
-            }
+            return fromJar("menus.yml");
         }
-        return menus;
     }
 
     /**
@@ -191,16 +173,19 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             return FichierConfig.charger(this, name);
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().warning(name + " illisible, valeurs du jar utilisées : " + e.getMessage());
-            YamlConfiguration empty = new YamlConfiguration();
-            try (InputStream in = getResource(name)) {
-                if (in != null) {
-                    empty.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
-                }
-            } catch (IOException jar) {
-                getLogger().warning(name + " du jar illisible : " + jar.getMessage());
-            }
-            return empty;
+            return fromJar(name);
         }
+    }
+
+    private YamlConfiguration fromJar(String name) {
+        try (InputStream in = getResource(name)) {
+            if (in != null) {
+                return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            getLogger().warning(name + " du jar illisible : " + e.getMessage());
+        }
+        return new YamlConfiguration();
     }
 
     private void applyConfig() {
@@ -208,8 +193,8 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         wholeAmounts = config.getBoolean("montants-entiers", true);
         blockCrafts = config.getBoolean("bloquer-crafts", true);
         blockVillagers = config.getBoolean("bloquer-villageois", true);
-        cash.load(config.getConfigurationSection("cheque"));
-        xp.load(config.getConfigurationSection("bouteille"));
+        cash.load(config.getConfigurationSection("cheque"), getLogger());
+        xp.load(config.getConfigurationSection("bouteille"), getLogger());
         recentsMax = Math.max(0, Math.min(9, config.getInt("cheque.montants-recents", 3)));
         referenceBouteille = Math.max(1, config.getLong("menu.bouteille-exemple", 1000));
         sonClic = MenuExp.Son.lire(config.getConfigurationSection("menu.sons.clic"), "item.book.page_turn", 0.8f, 1f);
@@ -854,11 +839,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
     /** Écrit dans SHLogs la ligne logs.&lt;objet&gt;.&lt;clé&gt; dont les variables sont remplacées. */
     private void log(NoteType type, String key, String... replacements) {
         String path = "logs." + type.id + ".";
-        String line = config.getString(path + key, LOG_DEFAULTS.get(type.id + "." + key));
-        for (int i = 0; i + 1 < replacements.length; i += 2) {
-            line = line.replace(replacements[i], replacements[i + 1]);
-        }
-        ActionLog.write(this, config.getString(path + "fichier", LOG_DEFAULTS.get(type.id + ".fichier")), line);
+        ActionLog.write(this, config.getString(path + "fichier"), remplacer(config.getString(path + key), replacements));
     }
 
     private static Integer parseInt(String raw) {

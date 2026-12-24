@@ -4,6 +4,7 @@ import de.tr7zw.nbtapi.NBT;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -18,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,6 +35,8 @@ final class NoteType {
     final String permission;
     // Début de la ligne de signataire des objets d'un ancien format ("Fait par:", "Enchanteur:")
     private final String ancienLibelle;
+    // Matière quand celle de la config n'existe pas : celle des objets déjà en jeu
+    private final Material materiauUsuel;
 
     Material material;
     boolean glow;
@@ -57,15 +61,16 @@ final class NoteType {
     private List<Pattern> signataireCouleurs = List.of();
     private List<Pattern> signataireBrut = List.of();
 
-    NoteType(String id, String permission, String ancienLibelle) {
+    NoteType(String id, String permission, String ancienLibelle, Material materiauUsuel) {
         this.id = id;
         this.permission = permission;
         this.ancienLibelle = ancienLibelle;
+        this.materiauUsuel = materiauUsuel;
     }
 
-    void load(ConfigurationSection s) {
-        Material configured = Material.matchMaterial(s.getString("materiau", "PAPER"));
-        material = configured == null ? Material.PAPER : configured;
+    void load(ConfigurationSection s, Logger log) {
+        Material configured = NomsJeu.materiau(s.getString("materiau"), log, "config.yml " + id + ".materiau");
+        material = configured == null || !configured.isItem() || configured.isAir() ? materiauUsuel : configured;
         glow = s.getBoolean("brillant", true);
         nbtKey = s.getString("cle-nbt");
         playerName = s.getString("nom-joueur", "");
@@ -83,8 +88,7 @@ final class NoteType {
         soundRedeemVolume = (float) s.getDouble("son-encaissement-volume", 1.0);
         soundRedeemPitch = (float) s.getDouble("son-encaissement-hauteur", 1.0);
         autoCollect = s.getBoolean("ramassage-auto", true);
-        format = new DecimalFormat(s.getString("format", "###,##0.00"), DecimalFormatSymbols.getInstance(Locale.ENGLISH));
-        format.setRoundingMode(RoundingMode.DOWN);
+        format = ecriture(s.getString("format", "###,##0.00"), log);
         List<Pattern> couleurs = new ArrayList<>();
         List<Pattern> brut = new ArrayList<>();
         for (String line : playerLore) {
@@ -96,6 +100,20 @@ final class NoteType {
         }
         signataireCouleurs = couleurs;
         signataireBrut = brut;
+    }
+
+    /** Écriture des montants d'après « format » ; un motif illisible est dit et laisse la place à deux décimales. */
+    private DecimalFormat ecriture(String motif, Logger log) {
+        DecimalFormatSymbols symboles = DecimalFormatSymbols.getInstance(Locale.ENGLISH);
+        DecimalFormat f;
+        try {
+            f = new DecimalFormat(motif, symboles);
+        } catch (IllegalArgumentException e) {
+            log.warning("config.yml " + id + ".format : « " + motif + " » n'est pas un format de nombre, ###,##0.00 est pris.");
+            f = new DecimalFormat("###,##0.00", symboles);
+        }
+        f.setRoundingMode(RoundingMode.DOWN);
+        return f;
     }
 
     // DecimalFormat n'est pas fait pour deux fils à la fois : la conversion des objets peut tourner pendant une commande
