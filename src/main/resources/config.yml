@@ -23,9 +23,10 @@
 #   /shwithdraw givexpbottle <joueur> <xp> [nombre] [enchanteur]         Donne des bouteilles d'EXP à un joueur.
 #   /shwithdraw givexpbottleall <xp> [nombre] [enchanteur]               Donne des bouteilles d'EXP à tous les joueurs en ligne.
 #   /shwithdraw info                          Valeur stockée dans le chèque ou la bouteille tenu en main.
-#   /shwithdraw reload                        Recharge config.yml et messages.yml. Un fichier YAML invalide laisse
-#                                             l'ancienne configuration en place et affiche le fichier et la ligne.
-#   Les sous-commandes de /shwithdraw marchent en console, sauf info. Anciens noms acceptés : givenote, givexpb, givexpball.
+#   /shwithdraw reload                        Recharge config.yml, messages.yml et menus.yml. Un fichier YAML invalide
+#                                             laisse l'ancienne configuration en place et affiche le fichier et la ligne.
+#   Les sous-commandes de /shwithdraw marchent en console, sauf info. Un don fait 100 piles au plus par joueur.
+#   Anciens noms acceptés : givenote, givexpb, givexpball.
 #
 # Permissions :
 #   shwithdraw.menu                   Le menu de /exp (tous par défaut ; sans elle, /exp reste celle d'EssentialsX).
@@ -39,39 +40,46 @@
 #   shwithdraw.admin                  Toutes les sous-commandes de /shwithdraw et shwithdraw.bypass (op par défaut).
 #   shwithdraw.admin.givecashnote, .givecashnoteall, .givexpbottle, .givexpbottleall, .info, .reload
 #                                     Une permission par sous-commande, pour en déléguer une partie au staff (op par défaut).
-#
-# /shwithdraw reload relit aussi menus.yml.
 
 # Objet posé sur le joueur, comme le reste d'un /give, si l'inventaire est plein (sinon la création est refusée)
 deposer-au-sol: true
 # Montants des chèques arrondis à l'entier inférieur
 montants-entiers: true
-# Interdit chèques et bouteilles dans les crafts (établi, crafter) et les échanges avec les villageois
+# Interdit chèques et bouteilles dans les fabrications (établi, fabricant automatique, table de cartographie)
 bloquer-crafts: true
+# Interdit chèques et bouteilles dans les échanges avec les villageois
 bloquer-villageois: true
 
 cheque:
+  # Matière du chèque et clé où sa valeur est écrite. À ne plus changer une fois des chèques en jeu : ceux d'avant ne
+  # seraient plus reconnus, donc plus encaissables, jusqu'à ce que l'ancienne valeur soit remise.
   materiau: PAPER
-  brillant: true
   cle-nbt: bCashNote
+  # true : le chèque brille comme un objet enchanté
+  brillant: true
+  # Nom et description d'un chèque fait par un joueur. %player% : son pseudo, %amount% : la valeur du chèque
   nom-joueur: '&b&lCheque &7(Clic droit)'
   lore-joueur:
     - '&fChèque de banque encaissable'
     - ''
     - '&bMontant: &7%amount% SHCoins'
     - '&bFait par: &7%player%'
+  # Nom et description d'un chèque donné par /shwithdraw sans signataire
   nom-serveur: '&b&lCheque &7(Clic droit)'
   lore-serveur:
     - '&fChèque de banque encaissable'
     - ''
     - '&bMontant: &7%amount% SHCoins'
+  # Plus petit et plus grand montant d'un chèque, en SHCoins
   min: 100
   max: 1000000
+  # Nombre de chèques en une fois
   max-par-commande: 64
   # Derniers montants choisis par le joueur, proposés chacun par un bouton dans la fenêtre de /cheque (0 à 9, 0 = aucun)
   montants-recents: 3
   # Pourcentage retiré de la valeur du chèque
   taxe: 5
+  # Écriture du montant sur le chèque et dans le journal : ###,##0.00 donne 1,500.00 ; ###,##0 donne 1,500
   format: '###,##0.00'
   # Son joué à la création du chèque (clé du son, vide ou none = pas de son)
   son-creation: entity.experience_orb.pickup
@@ -87,24 +95,32 @@ cheque:
   son-encaissement-hauteur: 1.2
 
 bouteille:
+  # Matière et clé : mêmes précautions que pour un chèque
   materiau: EXPERIENCE_BOTTLE
-  brillant: true
   cle-nbt: bWithdrawXp
+  # true : la bouteille brille comme un objet enchanté
+  brillant: true
+  # Nom et description d'une bouteille faite par un joueur. %player% : son pseudo, %amount% : l'EXP de la bouteille
   nom-joueur: '&a&lExperience &7(Clic droit)'
   lore-joueur:
     - '&fExperience condensée en bouteille'
     - ''
     - '&aValeur: &7%amount% EXP'
     - '&aEnchanteur: &7%player%'
+  # Nom et description d'une bouteille donnée par /shwithdraw sans enchanteur
   nom-serveur: '&a&lExperience &7(Clic droit)'
   lore-serveur:
     - '&fExperience condensée en bouteille'
     - ''
     - '&aValeur: &7%amount% EXP'
+  # Plus petite et plus grande bouteille, en EXP
   min: 10
   max: 10000
+  # Nombre de bouteilles en une fois
   max-par-commande: 64
+  # Pourcentage d'EXP retiré de la bouteille avec /xpbottle, ou pris en plus au joueur depuis le menu de /exp
   taxe: 1
+  # Écriture de l'EXP sur la bouteille et dans le journal
   format: '###,##0'
   # true : l'EXP est ajoutée directement au clic droit ; false : la bouteille est lancée
   ramassage-auto: true
@@ -140,6 +156,7 @@ menu:
 
 # Dialogues de /cheque et de mise en bouteille (clients 1.21.6 et plus ; les autres reçoivent la commande à taper)
 dialogues:
+  # false : la commande à taper pour tout le monde
   actif: true
   # Version de protocole minimale du client, lue avec ViaVersion (771 = 1.21.6)
   min-protocol: 771

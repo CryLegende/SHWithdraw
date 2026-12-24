@@ -4,8 +4,14 @@ main: org.Cry_Legende.sHWithdraw.SHWithdraw
 api-version: '1.21'
 author: Cry_Legende
 description: Chèques de SHCoins et bouteilles d'EXP, encaissables par clic droit, et le menu de l'EXP du joueur (/exp).
-depend: [Vault, NBTAPI]
-softdepend: [Essentials, SHLogs, PlaceholderAPI, ViaVersion]
+depend:
+  - Vault
+  - NBTAPI
+softdepend:
+  - Essentials
+  - SHLogs
+  - PlaceholderAPI
+  - ViaVersion
 
 commands:
   cheque:
@@ -76,5 +82,5 @@ permissions:
     description: /shwithdraw info (valeur stockée dans le chèque ou la bouteille tenu en main)
     default: op
   shwithdraw.admin.reload:
-    description: /shwithdraw reload (recharger config.yml et messages.yml)
+    description: /shwithdraw reload (recharger config.yml, messages.yml et menus.yml)
     default: op

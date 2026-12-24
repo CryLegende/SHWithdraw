@@ -52,7 +52,7 @@ Utilisé sur : **Opale**.
 | `/shwithdraw info` | — | Affiche le type et la valeur réellement stockée (celle qui sera encaissée) de l'objet tenu en main. | `shwithdraw.admin.info` |
 | `/shwithdraw reload` | — | Recharge `config.yml`, `messages.yml` et `menus.yml`. Un fichier YAML invalide laisse l'ancienne configuration en place et affiche le fichier et la ligne de l'erreur. | `shwithdraw.admin.reload` |
 
-Les sous-commandes de `/shwithdraw` marchent en console, sauf `info`. L'encaissement se fait par clic droit sur l'objet (`shwithdraw.cheque.redeem`, `shwithdraw.xpbottle.redeem`).
+Les sous-commandes de `/shwithdraw` marchent en console, sauf `info`. Un don fait 100 piles au plus par joueur, comme `/give`. L'encaissement se fait par clic droit sur l'objet (`shwithdraw.cheque.redeem`, `shwithdraw.xpbottle.redeem`).
 
 ## Permissions
 
@@ -72,7 +72,7 @@ Les sous-commandes de `/shwithdraw` marchent en console, sauf `info`. L'encaisse
 | `shwithdraw.admin.givexpbottle` | `/shwithdraw givexpbottle`, donner une bouteille d'EXP à un joueur | `op` |
 | `shwithdraw.admin.givexpbottleall` | `/shwithdraw givexpbottleall`, donner une bouteille d'EXP à tous les joueurs en ligne | `op` |
 | `shwithdraw.admin.info` | `/shwithdraw info`, valeur stockée dans le chèque ou la bouteille tenu en main | `op` |
-| `shwithdraw.admin.reload` | `/shwithdraw reload`, recharger `config.yml` et `messages.yml` | `op` |
+| `shwithdraw.admin.reload` | `/shwithdraw reload`, recharger `config.yml`, `messages.yml` et `menus.yml` | `op` |
 
 ## Configuration
 

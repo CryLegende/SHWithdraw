@@ -20,10 +20,6 @@
 #   [bouteille]           dialogue de mise en bouteille
 #   [boire]               boit d'un coup toutes les bouteilles d'EXP portées
 #
-# Boutons choisis d'après l'usage sur Opale en novembre 2026 (joueurs distincts, sans le staff) : /enchant 101 joueurs
-# (81 nouveaux), /enchanter 37, /xpbottle 25 (surtout « 1010 » pour une bouteille de 1 000), /tinker 6 ; questions du chat :
-# comment mettre son EXP en bouteille, qui achète de l'EXP, comment gagner de l'EXP, les mobs n'en donnent pas.
-#
 # « bordure » : vitre posée tout autour des pages qui ont bordure: true.
 
 bordure: BLACK_STAINED_GLASS_PANE
@@ -147,7 +143,8 @@ accueil:
       clic:
         - "[fermer]"
 
-# Ce qui rapporte de l'EXP sur Opale : le minage, l'agriculture et les box (les créatures des spawners n'en donnent pas).
+# Ce qui rapporte de l'EXP : le minage, l'agriculture, les box, les créatures des spawners tuées à la main, les quêtes de
+# métier, les tournois et le KoTH, et les fours pour ce que le joueur prend lui-même.
 gagner:
   titre: "&8&lMenu &8| Gagner de l'EXP"
   lignes: 5
@@ -202,10 +199,13 @@ gagner:
     spawners:
       case: 22
       icone: SPAWNER
-      nom: "&cCréatures des spawners"
+      nom: "&aCréatures des spawners"
       lore:
         - ""
-        - "&7Elles ne donnent pas d'EXP."
+        - "&7Tuées par un joueur, elles"
+        - "&7donnent de l'EXP. Une pile tuée"
+        - "&7par une chute, le vide ou le feu"
+        - "&7n'en donne pas."
     tinkerer:
       case: 24
       icone: GRINDSTONE
@@ -218,3 +218,36 @@ gagner:
         - "&7&o(( Cliquez pour ouvrir ))"
       clic:
         - "[joueur] tinkerer"
+    metiers:
+      case: 29
+      icone: WRITABLE_BOOK
+      nom: "&2Quêtes de métier"
+      lore:
+        - ""
+        - "&7Chaque quête du jour finie"
+        - "&7donne de l'EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] jobs"
+    evenements:
+      case: 31
+      icone: DIAMOND_SWORD
+      nom: "&bTournois et KoTH"
+      lore:
+        - ""
+        - "&7Les 3 premiers d'un tournoi"
+        - "&7et le gagnant d'une zone"
+        - "&7du KoTH gagnent de l'EXP."
+        - ""
+        - "&7&o(( Cliquez pour ouvrir ))"
+      clic:
+        - "[joueur] event"
+    fours:
+      case: 33
+      icone: FURNACE
+      nom: "&6Fours"
+      lore:
+        - ""
+        - "&7Un four donne de l'EXP pour"
+        - "&7les objets que vous en sortez."

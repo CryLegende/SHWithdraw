@@ -88,7 +88,6 @@ bouteille:
   recu: '&7&l« &a&lSH &8&l» &7Vous avez reçu une bouteille d''EXP de &a%received-amount% EXP %note-amount%'
   donne-a-tous: '&7&l« &d&lSH &8&l» &dTous les joueurs ont reçu une bouteille de &5%received-amount% EXP &d!'
   taxe: '&7&l« &e&lSH &8&l» &7Vous avez payé &e%tax% EXP &7de taxes pour cette transaction'
-  echec: '&7&l« &c&lSH &8&l» &7Transaction échouée, veuillez réessayer.'
   # %type% et %unit% du message info pour une bouteille
   info-type: 'bouteille d''EXP'
   info-unite: 'EXP'
