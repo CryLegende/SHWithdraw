@@ -117,6 +117,17 @@ class CalculsTest {
         assertNull(Nombres.compte("2.5"));
     }
 
+    /** Un montant que le staff ne peut pas donner : il ferait un chèque inutilisable, ou perdu à l'encaissement. */
+    @Test
+    void montantDonneParLeStaff() {
+        assertEquals(1500.5, SHWithdraw.montantDonne("1500,5", false));
+        assertEquals(1500, SHWithdraw.montantDonne("1500,5", true));
+        for (String faux : new String[]{"NaN", "Infinity", "-Infinity", "1e400", "-5", "0", "abc", "", "1e13"}) {
+            assertEquals(-1, SHWithdraw.montantDonne(faux, false), faux);
+        }
+        assertEquals(-1, SHWithdraw.montantDonne("0,5", true));
+    }
+
     /** Une pile de chèques vaut exactement la somme de ses chèques. */
     @Test
     void totalDUnePile() {

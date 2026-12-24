@@ -484,7 +484,8 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             boolean needsPlayer = sub.equals("givecashnote") || sub.equals("givexpbottle");
             return args.length == 2 && needsPlayer && allowed.contains(sub) ? null : List.of();
         }
-        if (args.length == 1) {
+        String permission = command.getName().equals("cheque") ? cash.permission : xp.permission;
+        if (args.length == 1 && sender.hasPermission(permission + ".withdraw.all")) {
             return StringUtil.copyPartialMatches(args[0], List.of("all"), new ArrayList<>());
         }
         return List.of();
@@ -567,19 +568,15 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
             }
             targets.add(target);
         }
-        double amount;
-        try {
-            amount = Double.parseDouble(args[first].replace(',', '.'));
-        } catch (NumberFormatException e) {
+        double amount = montantDonne(args[first], type == xp);
+        if (amount < 0) {
             msg(sender, "pas-un-nombre", "%amount%", args[first]);
             return;
         }
-        if (type == xp) {
-            amount = Math.floor(amount);
-        }
         Integer count = args.length > first + 1 ? parseInt(args[first + 1]) : Integer.valueOf(1);
-        if (amount <= 0 || count == null || count < 1) {
-            msg(sender, "pas-un-nombre", "%amount%", args.length > first + 1 ? args[first + 1] : args[first]);
+        // Comme /give, 100 piles au plus : au-delà, le montant et le nombre ont été inversés et le sol se couvrirait d'objets
+        if (count == null || count < 1 || count > 100 * type.material.getMaxStackSize()) {
+            msg(sender, "pas-un-nombre", "%amount%", args[first + 1]);
             return;
         }
         String signer = args.length > first + 2 ? args[first + 2] : null;
@@ -593,6 +590,18 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         if (sender instanceof Player && !all) {
             msg(sender, "admin-donne", "%player%", targets.get(0).getName(), "%received-amount%", chiffre(type, amount), "%note-amount%", noteAmount);
         }
+    }
+
+    /** Montant écrit par le staff, -1 s'il ne peut pas servir : illisible, nul, négatif, infini ou plus grand que ce qui se lit. */
+    static double montantDonne(String raw, boolean entier) {
+        double amount;
+        try {
+            amount = Double.parseDouble(raw.replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+        amount = entier ? Math.floor(amount) : amount;
+        return amount > 0 && amount <= MONTANT_MAX ? amount : -1;
     }
 
     // ------------------------------------------------------------------ encaissement
@@ -740,20 +749,20 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         }
     }
 
+    /** Table de cartographie : un chèque y agrandirait une carte comme une simple feuille de papier. */
+    @EventHandler
+    public void onPrepareMap(PrepareResultEvent event) {
+        if (blockCrafts && event.getInventory().getType() == InventoryType.CARTOGRAPHY && containsNote(event.getInventory().getContents())) {
+            event.setResult(null);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPurchase(PlayerPurchaseEvent event) {
         if (blockVillagers && event.getPlayer().getOpenInventory().getTopInventory() instanceof MerchantInventory merchant
             && (typeOf(merchant.getItem(0)) != null || typeOf(merchant.getItem(1)) != null)) {
             event.setCancelled(true);
             msg(event.getPlayer(), "craft-bloque");
-        }
-    }
-
-    /** Table de cartographie : un chèque y agrandirait une carte comme une simple feuille de papier. */
-    @EventHandler
-    public void onPrepareMap(PrepareResultEvent event) {
-        if (blockCrafts && event.getInventory().getType() == InventoryType.CARTOGRAPHY && containsNote(event.getInventory().getContents())) {
-            event.setResult(null);
         }
     }
 
