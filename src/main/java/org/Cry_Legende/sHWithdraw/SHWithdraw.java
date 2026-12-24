@@ -316,7 +316,7 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
                 msg(player, "bouteille.pas-assez-niveaux");
                 return true;
             }
-            amount = xpAtLevel(player.getLevel()) - xpAtLevel(player.getLevel() - levels);
+            amount = Experience.pointsDuNiveau(player.getLevel()) - Experience.pointsDuNiveau(player.getLevel() - levels);
         } else {
             // mêmes écritures que dans la fenêtre (50k, 1,5M, 500.000)
             Long points = type == xp || wholeAmounts ? Nombres.points(raw, MONTANT_MAX) : null;
@@ -1074,23 +1074,19 @@ public class SHWithdraw extends JavaPlugin implements Listener, CommandExecutor,
         return null;
     }
 
-    // EXP totale d'un niveau (formules vanilla)
-    static int xpAtLevel(int level) {
-        return (int) Experience.pointsDuNiveau(level);
-    }
-
-    static int xpToNextLevel(int level) {
-        return Experience.pointsPourSuivant(level);
-    }
-
     static int totalXp(Player player) {
-        return xpAtLevel(player.getLevel()) + Math.round(player.getExp() * xpToNextLevel(player.getLevel()));
+        return Experience.total(player.getLevel(), player.getExp());
     }
 
     static void setTotalXp(Player player, int total) {
+        int points = Math.max(0, total);
         player.setExp(0);
         player.setLevel(0);
         player.setTotalExperience(0);
-        player.giveExp(Math.max(0, total));
+        player.giveExp(points);
+        // giveExp additionne en nombres à virgule, niveau par niveau : à 10 millions d'EXP, il se trompe déjà de 20 points
+        int level = Experience.niveauAtteint(points);
+        player.setLevel(level);
+        player.setExp(Experience.barre(points, level));
     }
 }

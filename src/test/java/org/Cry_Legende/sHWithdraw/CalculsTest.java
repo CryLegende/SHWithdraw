@@ -22,6 +22,52 @@ class CalculsTest {
         assertEquals(112, Experience.pointsPourSuivant(30));
     }
 
+    /** Le calcul du jeu (Player#giveExp depuis le niveau 0) : il additionne en nombres à virgule. */
+    private static long commeLeJeu(int points) {
+        int niveau = 0;
+        float barre = (float) points / Experience.pointsPourSuivant(0);
+        while (barre >= 1f) {
+            barre = (barre - 1f) * Experience.pointsPourSuivant(niveau);
+            niveau++;
+            barre /= Experience.pointsPourSuivant(niveau);
+        }
+        return Experience.total(niveau, barre);
+    }
+
+    /** Une bouteille faite ou bue laisse exactement l'EXP attendue, aussi aux très gros totaux où le jeu se trompe. */
+    @Test
+    void expExacte() {
+        assertEquals(10_000, commeLeJeu(10_000));
+        long ecart = 0;
+        for (int points = 10_000_000; points < 10_050_000; points += 7) {
+            ecart = Math.max(ecart, Math.abs(commeLeJeu(points) - points));
+        }
+        assertTrue(ecart >= 10, "le calcul du jeu suffirait : " + ecart);
+
+        for (long points = 0; points <= Integer.MAX_VALUE; points += points < 100_000 ? 1 : 9_973) {
+            relue((int) points);
+        }
+        for (int niveau = 1; niveau <= 21_863; niveau++) {
+            relue((int) Experience.pointsDuNiveau(niveau) - 1);
+            relue((int) Experience.pointsDuNiveau(niveau));
+        }
+        relue(Integer.MAX_VALUE);
+    }
+
+    private static void relue(int points) {
+        int niveau = Experience.niveauAtteint(points);
+        float barre = Experience.barre(points, niveau);
+        assertTrue(barre >= 0f && barre < 1f, points + " : barre " + barre);
+        assertEquals(points, Experience.total(niveau, barre));
+    }
+
+    /** Un niveau donné par le staff au-delà de ce que le jeu sait compter ne rend pas une EXP négative. */
+    @Test
+    void niveauDemesure() {
+        assertEquals(Integer.MAX_VALUE, Experience.total(30_000, 0.5f));
+        assertEquals(Integer.MAX_VALUE, Experience.total(Integer.MAX_VALUE, 0.99f));
+    }
+
     @Test
     void fraisEnPlus() {
         // 1 % : une bouteille de 1 000 coûte 1 010, comme les « /xpbottle 1010 » des joueurs, mais contient bien 1 000

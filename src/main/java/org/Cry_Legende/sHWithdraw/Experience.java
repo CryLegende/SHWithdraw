@@ -6,6 +6,9 @@ package org.Cry_Legende.sHWithdraw;
  */
 final class Experience {
 
+    /** Premier niveau dont l'EXP ne tient plus dans un entier : le jeu ne compte pas plus loin. */
+    private static final int NIVEAU_PLEIN = 21_864;
+
     private Experience() {
     }
 
@@ -32,10 +35,24 @@ final class Experience {
         return 9 * niveau - 158;
     }
 
+    /** EXP totale d'un niveau et d'une barre remplie à « barre » (0 à 1), au plus ce que le jeu sait compter. */
+    static int total(int niveau, float barre) {
+        int n = Math.min(niveau, NIVEAU_PLEIN);
+        return (int) Math.min(Integer.MAX_VALUE, pointsDuNiveau(n) + Math.round(barre * pointsPourSuivant(n)));
+    }
+
+    /** Barre (0 à 1) d'un joueur de ce niveau qui a autant d'EXP en tout ; {@link #total} la relit à l'identique. */
+    static float barre(long points, int niveau) {
+        return (float) (points - pointsDuNiveau(niveau)) / pointsPourSuivant(niveau);
+    }
+
     /** Niveau atteint depuis 0 avec autant d'EXP. */
     static int niveauAtteint(long points) {
-        int niveau = 0;
-        while (niveau < 1_000_000 && pointsDuNiveau(niveau + 1) <= points) {
+        int niveau = (int) Math.sqrt(Math.max(0, points) / 4.5);
+        while (niveau > 0 && pointsDuNiveau(niveau) > points) {
+            niveau--;
+        }
+        while (pointsDuNiveau(niveau + 1) <= points) {
             niveau++;
         }
         return niveau;
