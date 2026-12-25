@@ -46,6 +46,11 @@ final class CommandeExp implements CommandExecutor, TabCompleter {
                 return true;
             }
         }
+        // EssentialsX répondrait par sa page d'aide, codes de mise en forme compris
+        if (args.length > 0 && !SOUS.contains(args[0].toLowerCase(Locale.ROOT))) {
+            plugin.message(sender, sender.hasPermission("essentials.exp.give") ? "exp.usage" : "exp.usage-joueur");
+            return true;
+        }
         transmettre(sender, args);
         return true;
     }

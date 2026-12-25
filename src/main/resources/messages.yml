@@ -99,8 +99,10 @@ exp:
   # Ligne du joueur qui reçoit de l'EXP par « /exp give » (récompenses, console, staff), dans le format de tous les gains.
   # %amount% : EXP reçue. Vide = muet.
   gain: '&8 • &a+%amount% EXP &7(/exp)'
-  # /exp avec des arguments quand EssentialsX est absent (seul « give » marche alors).
+  # /exp suivi d'un mot inconnu, pour le staff (aussi quand EssentialsX est absent : seul « give » marche alors)…
   usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/exp give <joueur> <exp|niveauxL>'
+  # … et pour un joueur.
+  usage-joueur: '&7&l« &e&lSH &8&l» &7Tapez &e/exp &7pour votre EXP, ou &e/exp bouteille &7pour la mettre en bouteille.'
   # Client trop ancien pour les dialogues : la commande est proposée dans le chat (clic = elle s'écrit).
   sans-dialogue: "&7&l« &a&lSH &8&l» &7Tapez &e/xpbottle <exp> [nombre] &7pour mettre de l'EXP en bouteille. &8(Cliquez pour l'écrire)"
   expire: '&7&l« &c&lSH &8&l» &7Cette fenêtre a expiré, rouvrez-la depuis /exp.'
