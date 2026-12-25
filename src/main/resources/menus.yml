@@ -1,5 +1,6 @@
 # Pages du menu de /exp. Chaque objet a une case, une icône (matière Minecraft, ou TETE_JOUEUR pour la tête du joueur),
-# un nom et une description (lore). « permission: x » : l'objet n'est montré qu'à ceux qui l'ont.
+# un nom et une description (lore). « permission: x » : l'objet n'est montré qu'à ceux qui l'ont. « voile-sans: x » : il se
+# voile de blanc, comme une perle de l'End qui se recharge, tant que x est faux (les x de [si:x], plus bas).
 #
 # Dans les textes : codes &, placeholders de PlaceholderAPI (%...%), et valeurs du plugin entre accolades.
 #   {joueur} {niveau} {niveau-suivant}     pseudo, niveau actuel et suivant
@@ -66,6 +67,7 @@ accueil:
       case: 13
       icone: EXPERIENCE_BOTTLE
       brillant: true
+      voile-sans: bouteilles
       nom: "&aBoire mes bouteilles"
       lore:
         - ""

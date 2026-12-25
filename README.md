@@ -32,6 +32,8 @@ Les créations, encaissements et dons sont écrits dans SHLogs (`plugins/SHLogs/
 
 Utilisé sur : **Opale**.
 
+Dans `/exp`, « Boire mes bouteilles » se voile de blanc quand le joueur n'a aucune bouteille. `voile-sans: <condition>` de `menus.yml` fait pareil sur n'importe quel objet du menu, avec les conditions de `[si:…]`.
+
 ## Dépendances
 
 - Obligatoires : `Vault`, `NBTAPI`

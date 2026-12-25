@@ -5,6 +5,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -119,6 +120,7 @@ final class MenuExp implements Listener {
         }
         remplir(p, ecran, s, v);
         if (nouveau) {
+            Voile.montrer(p);
             p.openInventory(ecran.inventaire);
         }
     }
@@ -242,11 +244,14 @@ final class MenuExp implements Listener {
         }
         m.lore(lore);
         m.addItemFlags(ItemFlag.values());
-        if (o.getBoolean("brillant", false)) {
-            m.setEnchantmentGlintOverride(true);
+        // rien à faire de cet objet tant que cette condition n'est pas remplie : il se voile, sans briller
+        String utile = o.getString("voile-sans", "");
+        boolean voile = !utile.isBlank() && !condition(p, utile.trim(), v);
+        if (voile || o.contains("brillant")) {
+            m.setEnchantmentGlintOverride(!voile && o.getBoolean("brillant"));
         }
         it.setItemMeta(m);
-        return it;
+        return voile ? Voile.poser(p, it, null) : it;
     }
 
     /** Un texte d'objet : couleurs, jamais en italique. */
